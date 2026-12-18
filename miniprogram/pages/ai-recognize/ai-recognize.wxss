@@ -1,0 +1,40 @@
+/* AI隐患识别样式 */
+.page { padding-bottom: 40rpx; }
+
+.upload-card { display: flex; flex-direction: column; align-items: center; }
+.upload-box { width: 100%; height: 400rpx; border-radius: 16rpx; overflow: hidden; }
+.upload-img { width: 100%; height: 100%; }
+.upload-empty {
+  width: 100%; height: 100%;
+  border: 2rpx dashed #D1D5DB; border-radius: 16rpx;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; background: #F9FAFB;
+}
+.upload-icon { font-size: 80rpx; color: #9CA3AF; }
+.upload-text { font-size: 24rpx; color: #9CA3AF; margin-top: 12rpx; }
+.upload-card .btn-primary { width: 100%; margin-top: 24rpx; }
+.ai-tip { font-size: 22rpx; color: #9CA3AF; margin-top: 16rpx; }
+
+/* 识别结果 */
+.result-card { margin-top: 20rpx; }
+.result-row {
+  display: flex; padding: 14rpx 0;
+  border-bottom: 2rpx solid #F3F4F6;
+}
+.result-label { width: 160rpx; color: #9CA3AF; }
+.result-value { flex: 1; color: #1F2937; }
+.level-warn { color: #EF4444; font-weight: 600; }
+.result-desc { padding: 14rpx 0; }
+.result-label.block { display: block; width: auto; margin-bottom: 8rpx; }
+.desc-text { color: #4B5563; line-height: 1.6; }
+.convert-btn { margin-top: 20rpx; }
+
+/* 记录列表 */
+.record-head { display: flex; align-items: center; }
+.record-img {
+  width: 120rpx; height: 120rpx; border-radius: 12rpx;
+  margin-right: 20rpx; background: #F3F4F6; flex-shrink: 0;
+}
+.record-info { flex: 1; }
+.record-line { font-size: 28rpx; font-weight: 500; }
+.record-meta { font-size: 22rpx; color: #9CA3AF; margin: 6rpx 0; }

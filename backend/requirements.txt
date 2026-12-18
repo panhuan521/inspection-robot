@@ -1,0 +1,17 @@
+﻿# 巡检机器人 - 后端依赖
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+SQLAlchemy>=2.0.30
+PyMySQL>=1.1.0
+cryptography>=42.0.0
+pydantic>=2.7.0
+python-multipart>=0.0.9
+PyJWT>=2.8.0
+bcrypt>=4.1.0
+qrcode[pil]>=7.4.0
+pillow>=10.3.0
+openpyxl>=3.1.0
+requests>=2.31.0
+
+# 集成测试依赖: fastapi TestClient 需要 httpx2（原 httpx 的新包名）
+httpx2>=2.0.0

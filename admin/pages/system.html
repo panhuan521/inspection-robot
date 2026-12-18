@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="../css/admin.css">
+<style>body { padding: 0; } .tabs { margin-top: 20px; }</style>
+</head>
+<body>
+<div class="tabs">
+  <div class="tab active" data-tab="dicts">数据字典</div>
+  <div class="tab" data-tab="docs">标化文档</div>
+  <div class="tab" data-tab="fb">意见反馈</div>
+  <div class="tab" data-tab="logs">操作日志</div>
+</div>
+
+<!-- 数据字典 -->
+<div id="tab-dicts">
+  <div class="card">
+    <div class="card-header"><span>字典配置</span><button class="btn btn-primary btn-sm" id="addDictBtn">+ 新增字典项</button></div>
+    <div class="card-body">
+      <div class="toolbar">
+        <select id="dictType"><option value="">全部类型</option></select>
+        <button class="btn btn-primary" id="dictSearch">查询</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>ID</th><th>类型</th><th>标签</th><th>值</th><th>排序</th><th>状态</th><th>备注</th><th>操作</th></tr></thead>
+          <tbody id="dictTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 标化文档 -->
+<div id="tab-docs" style="display:none">
+  <div class="card">
+    <div class="card-header"><span>标化文档上传</span></div>
+    <div class="card-body">
+      <div class="toolbar">
+        <input type="text" id="docTitle" placeholder="文档标题" style="min-width:180px">
+        <select id="docCategory"><option>安全制度</option><option>规范标准</option><option>检查标准</option><option>应急预案</option></select>
+        <input type="file" id="docFile" style="display:none">
+        <button class="btn" onclick="document.getElementById('docFile').click()">选择文件</button>
+        <span id="docFileName" style="color:#9ca3af;font-size:12px"></span>
+        <button class="btn btn-primary" id="docUploadBtn">上传</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>ID</th><th>标题</th><th>分类</th><th>文件名</th><th>大小</th><th>下载次数</th><th>上传时间</th><th>操作</th></tr></thead>
+          <tbody id="docTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 意见反馈 -->
+<div id="tab-fb" style="display:none">
+  <div class="card">
+    <div class="card-header"><span>意见反馈</span></div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>ID</th><th>用户</th><th>内容</th><th>联系方式</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+          <tbody id="fbTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="fbPager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 操作日志 -->
+<div id="tab-logs" style="display:none">
+  <div class="card">
+    <div class="card-header"><span>操作日志</span></div>
+    <div class="card-body">
+      <div class="toolbar">
+        <input type="text" id="logKeyword" placeholder="搜索用户名/模块/URL" style="min-width:180px">
+        <button class="btn btn-primary" id="logSearch">查询</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>ID</th><th>用户</th><th>模块</th><th>操作</th><th>IP</th><th>结果</th><th>耗时</th><th>时间</th></tr></thead>
+          <tbody id="logTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="logPager"></div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let fbPage = 1, logPage = 1, pageSize = 10;
+
+document.querySelectorAll('.tabs .tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tabs .tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  ['dicts', 'docs', 'fb', 'logs'].forEach(k => $('tab-' + k).style.display = t.dataset.tab === k ? '' : 'none');
+  if (t.dataset.tab === 'fb') loadFeedback();
+  if (t.dataset.tab === 'logs') loadLogs();
+});
+
+/* ---------- 数据字典 ---------- */
+async function loadDicts() {
+  try {
+    const list = await Api.get('/system/dicts', { dict_type: $('dictType').value });
+    $('dictTbody').innerHTML = list.map(d => `<tr>
+      <td>${d.id}</td><td>${esc(d.dict_type)}</td><td>${esc(d.dict_label)}</td>
+      <td><b>${esc(d.dict_value)}</b></td><td>${d.sort}</td>
+      <td>${d.status === 1 ? '<span class="badge badge-green">启用</span>' : '<span class="badge badge-gray">停用</span>'}</td>
+      <td>${esc(d.remark || '-')}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-link" onclick="editDict(${JSON.stringify(d).replace(/"/g, '&quot;')})">编辑</button>
+        <button class="btn-link danger" onclick="delDict(${d.id})">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="8" class="empty-tip">暂无数据</td></tr>';
+  } catch (e) { errToast(e); }
+}
+async function loadDictTypes() {
+  try {
+    const list = await Api.get('/system/dicts/types');
+    $('dictType').innerHTML = '<option value="">全部类型</option>' + list.map(t => `<option>${esc(t)}</option>`).join('');
+  } catch (e) { /* ignore */ }
+}
+function dictForm(d) {
+  const overlay = openModal(`
+    <div class="form-grid">
+      <div><label>字典类型 *</label><input id="dfType" value="${d ? esc(d.dict_type) : ''}" placeholder="如 hazard_type"></div>
+      <div><label>排序</label><input id="dfSort" type="number" value="${d ? d.sort : 0}"></div>
+      <div><label>标签 *</label><input id="dfLabel" value="${d ? esc(d.dict_label) : ''}" placeholder="显示名称"></div>
+      <div><label>值 *</label><input id="dfValue" value="${d ? esc(d.dict_value) : ''}" placeholder="存储值"></div>
+      <div class="full"><label>备注</label><input id="dfRemark" value="${d ? esc(d.remark || '') : ''}"></div>
+    </div>`);
+  overlay.querySelector('.modal-header span').textContent = d ? '编辑字典项' : '新增字典项';
+  overlay.querySelector('.modal-footer').innerHTML =
+    '<button class="btn">取消</button><button class="btn btn-primary" id="saveDict">保存</button>';
+  overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+  overlay.querySelector('#saveDict').onclick = async () => {
+    const body = {
+      dict_type: $('dfType').value.trim(), dict_label: $('dfLabel').value.trim(),
+      dict_value: $('dfValue').value.trim(), sort: Number($('dfSort').value) || 0,
+      remark: $('dfRemark').value.trim() || null,
+    };
+    if (!body.dict_type || !body.dict_label || !body.dict_value) return toast('请填写类型/标签/值', 'error');
+    try {
+      if (d) await Api.put('/system/dicts/' + d.id, body);
+      else await Api.post('/system/dicts', body);
+      overlay.remove(); toast('保存成功'); loadDicts(); loadDictTypes();
+    } catch (e) { errToast(e); }
+  };
+}
+function editDict(jsonStr) { dictForm(JSON.parse(jsonStr.replace(/&quot;/g, '"'))); }
+function delDict(id) {
+  confirmBox('确定删除该字典项吗？').then(ok => {
+    if (!ok) return;
+    Api.del('/system/dicts/' + id).then(() => { toast('删除成功'); loadDicts(); loadDictTypes(); }).catch(errToast);
+  });
+}
+
+/* ---------- 标化文档 ---------- */
+async function loadDocs() {
+  try {
+    const list = await Api.get('/system/docs');
+    $('docTbody').innerHTML = list.map(d => `<tr>
+      <td>${d.id}</td><td><b>${esc(d.title)}</b></td><td>${esc(d.category || '-')}</td>
+      <td>${esc(d.file_name || '-')}</td><td>${fileSize(d.file_size)}</td>
+      <td>${d.download_count}</td><td>${fmtTime(d.created_at)}</td>
+      <td style="white-space:nowrap">
+        <a class="btn-link" href="${esc(d.file_path)}" target="_blank" onclick="Api.post('/system/docs/${d.id}/download-count', {}).catch(()=>{})">下载</a>
+        <button class="btn-link danger" onclick="delDoc(${d.id})">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="8" class="empty-tip">暂无数据</td></tr>';
+  } catch (e) { errToast(e); }
+}
+async function uploadDoc() {
+  const title = $('docTitle').value.trim();
+  const file = $('docFile').files[0];
+  if (!title || !file) return toast('请填写标题并选择文件', 'error');
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    await Api.upload('/system/docs?title=' + encodeURIComponent(title) + '&category=' + encodeURIComponent($('docCategory').value), fd);
+    toast('上传成功'); $('docTitle').value = ''; $('docFile').value = ''; $('docFileName').textContent = ''; loadDocs();
+  } catch (e) { errToast(e); }
+}
+function delDoc(id) {
+  confirmBox('确定删除该文档吗？').then(ok => {
+    if (!ok) return;
+    Api.del('/system/docs/' + id).then(() => { toast('删除成功'); loadDocs(); }).catch(errToast);
+  });
+}
+
+/* ---------- 意见反馈 ---------- */
+async function loadFeedback() {
+  try {
+    const data = await Api.get('/system/feedback', { page: fbPage, page_size: pageSize });
+    $('fbTbody').innerHTML = data.items.map(f => `<tr>
+      <td>${f.id}</td><td>${esc(f.user ? f.user.real_name || f.user.username : '用户#' + (f.user_id || ''))}</td>
+      <td>${esc(f.content)}</td><td>${esc(f.contact || '-')}</td>
+      <td>${f.status === 1 ? '<span class="badge badge-green">已处理</span>' : '<span class="badge badge-orange">待处理</span>'}</td>
+      <td>${fmtTime(f.created_at)}</td>
+      <td>${f.status === 0 ? '<button class="btn-link" onclick="doneFb(' + f.id + ')">标记已处理</button>' : '-'}</td>
+    </tr>`).join('') || '<tr><td colspan="7" class="empty-tip">暂无数据</td></tr>';
+    renderPager($('fbPager'), { total: data.total, page: fbPage, pageSize, onChange: p => { fbPage = p; loadFeedback(); } });
+  } catch (e) { errToast(e); }
+}
+function doneFb(id) {
+  Api.put(`/system/feedback/${id}/done`).then(() => { toast('已标记处理'); loadFeedback(); }).catch(errToast);
+}
+
+/* ---------- 操作日志 ---------- */
+async function loadLogs() {
+  try {
+    const data = await Api.get('/system/logs', { page: logPage, page_size: pageSize, keyword: $('logKeyword').value.trim() });
+    $('logTbody').innerHTML = data.items.map(l => `<tr>
+      <td>${l.id}</td><td>${esc(l.username || '-')}</td><td>${esc(l.module || '-')}</td>
+      <td>${esc(l.action || '-')}</td><td>${esc(l.ip || '-')}</td>
+      <td>${l.status === 1 ? '<span class="badge badge-green">成功</span>' : '<span class="badge badge-red">失败</span>'}</td>
+      <td>${l.cost_ms != null ? l.cost_ms + 'ms' : '-'}</td><td>${fmtTime(l.created_at)}</td>
+    </tr>`).join('') || '<tr><td colspan="8" class="empty-tip">暂无数据</td></tr>';
+    renderPager($('logPager'), { total: data.total, page: logPage, pageSize, onChange: p => { logPage = p; loadLogs(); } });
+  } catch (e) { errToast(e); }
+}
+
+$('addDictBtn').onclick = () => dictForm(null);
+$('dictSearch').onclick = loadDicts;
+$('docUploadBtn').onclick = uploadDoc;
+$('docFile').onchange = () => {
+  const f = $('docFile').files[0];
+  $('docFileName').textContent = f ? f.name + '（' + fileSize(f.size) + '）' : '';
+};
+$('logSearch').onclick = () => { logPage = 1; loadLogs(); };
+
+loadDictTypes().then(() => { loadDicts(); loadDocs(); });
+</script>
+</body>
+</html>

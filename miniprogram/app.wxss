@@ -1,0 +1,103 @@
+/* 巡检机器人 - 全局样式 */
+page {
+  background: #F5F7FA;
+  font-size: 28rpx;
+  color: #1F2937;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+view, text, image, button, input, textarea, scroll-view {
+  box-sizing: border-box;
+}
+
+/* 卡片 */
+.card {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 28rpx;
+  margin: 20rpx 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.04);
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin: 30rpx 28rpx 10rpx;
+  display: flex;
+  align-items: center;
+}
+.section-title::before {
+  content: "";
+  width: 8rpx;
+  height: 30rpx;
+  background: #2B7FFF;
+  border-radius: 4rpx;
+  margin-right: 14rpx;
+}
+
+/* 通用按钮 */
+.btn-primary {
+  background: #2B7FFF;
+  color: #fff;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+  border: none;
+  line-height: 2.6;
+}
+.btn-primary::after { border: none; }
+.btn-primary[disabled] { background: #a8c8f5; color: #fff; }
+
+.btn-ghost {
+  background: #fff;
+  color: #2B7FFF;
+  border: 2rpx solid #2B7FFF;
+  border-radius: 44rpx;
+  font-size: 28rpx;
+  line-height: 2.4;
+}
+.btn-ghost::after { border: none; }
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  color: #9CA3AF;
+  padding: 100rpx 0;
+  font-size: 26rpx;
+}
+
+/* 状态徽标 */
+.tag {
+  display: inline-block;
+  font-size: 22rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+  margin-left: 8rpx;
+}
+.tag-blue   { background: #E8F1FF; color: #2B7FFF; }
+.tag-green  { background: #E6F7ED; color: #22C55E; }
+.tag-orange { background: #FFF4E5; color: #F59E0B; }
+.tag-red    { background: #FFECEC; color: #EF4444; }
+.tag-gray   { background: #F3F4F6; color: #6B7280; }
+
+/* 表单 */
+.form-item {
+  display: flex;
+  align-items: center;
+  padding: 26rpx 0;
+  border-bottom: 2rpx solid #F3F4F6;
+}
+.form-label {
+  width: 170rpx;
+  color: #4B5563;
+  flex-shrink: 0;
+}
+.form-value {
+  flex: 1;
+  color: #1F2937;
+  text-align: right;
+}
+.form-placeholder {
+  color: #B0B8C4;
+  text-align: right;
+}

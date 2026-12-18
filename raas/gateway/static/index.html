@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>巡检机器人 · 巡检即服务(RaaS)交易平台</title>
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--line:#1f2c47;--txt:#dbe7ff;--dim:#8aa0c8;--acc:#37d0a5;--warn:#ffb454;--bad:#ff5d6c;--blue:#5aa7ff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.6 "Microsoft YaHei",system-ui,sans-serif;padding:18px}
+h1{font-size:20px}h1 span{color:var(--acc)}
+.sub{color:var(--dim);font-size:12px;margin:2px 0 14px}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(5,1fr)}
+.cols{grid-template-columns:1.1fr 1fr}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h2{font-size:14px;color:var(--blue);margin-bottom:10px;border-left:3px solid var(--blue);padding-left:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--acc)}
+.stat span{color:var(--dim);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:normal;font-size:12px}
+select,input,button{background:#0e1626;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:13px}
+button{cursor:pointer}
+button.primary{background:var(--acc);color:#04241a;border:none;font-weight:bold}
+button.ghost{background:transparent;color:var(--blue)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.tag{padding:2px 8px;border-radius:4px;font-size:12px}
+.t-pending_pay{background:#3a2c10;color:var(--warn)}
+.t-paid{background:#12304a;color:var(--blue)}
+.t-dispatched,.t-running{background:#0f3a2e;color:var(--acc)}
+.t-delivered{background:#12402c;color:#7dffb8}
+.t-failed{background:#40141c;color:var(--bad)}
+.ok{color:var(--acc)}.bad{color:var(--bad)}
+#report pre{white-space:pre-wrap;background:#0e1626;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:420px;overflow:auto}
+.hint{color:var(--dim);font-size:12px}
+</style>
+</head>
+<body>
+<h1>巡检机器人 <span>· 巡检即服务（RaaS）交易平台</span></h1>
+<div class="sub">不卖机器人，卖按次计费的巡检能力 —— 中小企业在线下单，机器人上门巡检，报告自动回传，按次结算。</div>
+
+<div class="grid stats" id="stats"></div>
+
+<div class="grid cols" style="margin-top:14px">
+  <div class="panel">
+    <h2>在线下单（选租户 → 选套餐 → 支付 → 派单）</h2>
+    <div class="row">
+      <label class="hint">租户</label><select id="tenant"></select>
+      <button class="ghost" id="btnTenant">+ 新租户</button>
+    </div>
+    <div class="row">
+      <label class="hint">套餐</label><select id="plan"></select>
+      <label class="hint">次数</label><input id="visits" type="number" min="1" value="4" style="width:70px">
+      <label class="hint">金额</label><b id="amount" style="color:var(--warn)">--</b>
+    </div>
+    <div class="row">
+      <button class="primary" id="btnOrder">提交订单</button>
+      <span class="hint">下单后模拟支付，支付成功即可派单触发真实仿真巡检。</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>服务订单</h2>
+    <table id="orders"><thead><tr><th>订单号</th><th>租户</th><th>场景</th><th>次数</th><th>金额</th><th>状态</th><th>操作</th></tr></thead><tbody></tbody></table>
+  </div>
+</div>
+
+<div class="grid cols" style="margin-top:14px">
+  <div class="panel">
+    <h2>巡检报告（交付物）</h2>
+    <div class="row"><select id="repSel"></select><button class="ghost" id="btnReport">查看报告</button></div>
+    <div id="report"></div>
+  </div>
+  <div class="panel">
+    <h2>月度账单（按次计费）</h2>
+    <table id="bills"><thead><tr><th>账期</th><th>订单</th><th>次数</th><th>金额</th><th>状态</th></tr></thead><tbody></tbody></table>
+  </div>
+</div>
+
+<script>
+const API = "";
+const $=s=>document.querySelector(s);
+const api=(p,o)=>fetch(API+p,o).then(r=>r.json());
+let plans=[],tenants=[];
+function tag(s){return `<span class="tag t-${s}">${s}</span>`}
+async function loadStats(){const d=await api('/api/stats');$('#stats').innerHTML=
+ [['租户',d.tenants],['订单',d.orders],['已交付',d.delivered],['累计巡检次数',d.visits],['平台流水(元)',d.gmv]]
+ .map(x=>`<div class="stat"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}
+async function loadMeta(){tenants=(await api('/api/tenants')).items;plans=(await api('/api/plans')).items;
+ $('#tenant').innerHTML=tenants.map(t=>`<option value="${t.id}">${t.name}（${t.scene}）</option>`).join('');
+ $('#plan').innerHTML=plans.map(p=>`<option value="${p.id}">${p.name} ￥${p.unit_price}/次 · ${p.desc}</option>`).join('');
+ calc()}
+function calc(){const p=plans.find(x=>x.id==$('#plan').value);if(!p)return;$('#visits').value=$('#visits').value||p.visits_per_month;$('#amount').textContent='￥'+(p.unit_price*$('#visits').value).toFixed(2)}
+async function loadOrders(){const d=await api('/api/orders');const tn=id=>(tenants.find(t=>t.id==id)||{}).name||id;
+ $('#orders tbody').innerHTML=d.items.map(o=>`<tr><td>${o.no}</td><td>${tn(o.tenant_id)}</td><td>${o.scene}</td><td>${o.visits}</td><td>￥${o.amount}</td><td>${tag(o.status)}</td>
+ <td>${o.status=='pending_pay'?`<button class="ghost" onclick="pay(${o.id})">支付</button>`:''}${o.status=='paid'?`<button class="primary" onclick="dispatch(${o.id})">派单巡检</button>`:''}${o.status=='delivered'?`<button class="ghost" onclick="showRep(${o.id})">报告</button>`:''}${o.status=='dispatched'||o.status=='running'?'<span class="hint">巡检中…</span>':''}</td></tr>`).join('')||'<tr><td colspan=7 class="hint">暂无订单</td></tr>';
+ $('#repSel').innerHTML=d.items.filter(o=>o.status=='delivered').map(o=>`<option value="${o.id}">${o.no} · ${tn(o.tenant_id)}</option>`).join('')||'<option value="">暂无已交付订单</option>'}
+async function loadBills(){const d=await api('/api/bills');$('#bills tbody').innerHTML=d.items.map(b=>`<tr><td>${b.period}</td><td>#${b.order_id}</td><td>${b.visits_used}</td><td>￥${b.amount}</td><td>${tag(b.status)}</td></tr>`).join('')||'<tr><td colspan=5 class="hint">暂无账单</td></tr>'}
+async function refresh(){await loadStats();await loadOrders();await loadBills()}
+window.pay=async id=>{await api(`/api/orders/${id}/pay`,{method:'POST'});refresh()};
+window.dispatch=async id=>{await api(`/api/orders/${id}/dispatch`,{method:'POST'});refresh();poll(id)};
+window.showRep=async id=>{const r=await api(`/api/orders/${id}/report`);renderReport(r)};
+function renderReport(r){if(r.error){$('#report').innerHTML=`<pre class="bad">${r.error}</pre>`;return}
+ const pts=Object.entries(r.points).map(([n,p])=>`<h3 style="margin:8px 0 4px;color:var(--blue)">${n}（${p.area}）</h3>`+
+  p.items.map(i=>`<div>· ${i.item}：<b class="${i.status=='normal'?'ok':'bad'}">${i.value}${i.unit}</b> <span class="hint">${i.detail}</span></div>`).join('')).join('');
+ const als=r.alerts.length?r.alerts.map(a=>`<div class="bad">⚠ ${a.point}：${a.title}（工单 ${a.workorder||'-'}）</div>`).join(''):'<div class="ok">无告警</div>';
+ $('#report').innerHTML=`<div style="margin-bottom:6px"><b>${r.report_no}</b> · ${r.tenant} · ${r.scene} · ${r.inspected_at}</div>
+ <div>巡检点位 ${r.summary.points} 个 / 巡检项 ${r.summary.items} 项 / 异常 ${r.summary.abnormal_items} 项 / 告警 ${r.summary.alerts} 条</div>
+ <div style="margin:4px 0"><b>结论：</b><span class="${r.summary.abnormal_items?'bad':'ok'}">${r.summary.conclusion}</span></div>${pts}<div style="margin-top:8px"><b>告警与工单</b></div>${als}`}
+function poll(id){const t=setInterval(async()=>{await refresh();const o=(await api('/api/orders')).items.find(x=>x.id==id);
+ if(o&&['delivered','failed'].includes(o.status)){clearInterval(t);if(o.status=='delivered')showRep(id)}},8000)}
+$('#btnOrder').onclick=async()=>{const r=await api('/api/orders',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({tenant_id:+$('#tenant').value,plan_id:+$('#plan').value,visits:+$('#visits').value})});
+ alert(`订单 ${r.no} 已创建，应付 ￥${r.amount}`);refresh()};
+$('#btnTenant').onclick=async()=>{const name=prompt('企业名称');if(!name)return;const scene=prompt('巡检场景（配电房/管廊/罐区）','配电房')||'配电房';
+ await api('/api/tenants',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,scene,contact:prompt('联系人','')||''})});loadMeta();refresh()};
+$('#btnReport').onclick=()=>{const id=$('#repSel').value;if(id)showRep(id)};
+$('#plan').onchange=calc;$('#visits').oninput=calc;
+loadMeta().then(refresh);setInterval(refresh,10000);
+</script>
+</body>
+</html>

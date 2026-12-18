@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="../css/admin.css">
+<style>body { padding: 0; }</style>
+</head>
+<body>
+<div style="padding:0">
+  <!-- 统计卡片 -->
+  <div class="stat-grid" id="statGrid"></div>
+
+  <div class="card">
+    <div class="card-header"><span>近7日隐患趋势（新增 / 整改完成）</span></div>
+    <div class="card-body" id="trendChart" style="min-height:260px"></div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-header"><span>风险点等级分布</span></div>
+      <div class="card-body" id="riskDist" style="min-height:220px"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span>隐患状态分布</span></div>
+      <div class="card-body" id="statusDist" style="min-height:220px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span>隐患类型分布</span></div>
+    <div class="card-body" id="typeDist" style="min-height:220px"></div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/common.js"></script>
+<script>
+const ICONS = {
+  risk: ['#2563eb', '风险点'], danger: ['#7c3aed', '危险源'], pending: ['#d97706', '待办隐患'],
+  total: ['#dc2626', '隐患总数'], rate: ['#16a34a', '整改率'], today: ['#0891b2', '今日上报'],
+  insp: ['#059669', '今日巡检'], mine: ['#db2777', '随手拍上报'],
+};
+function statCard(key, label, num) {
+  const [color, name] = ICONS[key] || ['#6b7280', label];
+  return `<div class="stat-card">
+    <div class="icon" style="background:${color}">${typeof num === 'string' && num.includes('%') ? '%' : '数'}</div>
+    <div>
+      <div class="num">${num}</div>
+      <div class="label">${name}</div>
+    </div>
+  </div>`;
+}
+
+/* 水平条形图 */
+function hBar(el, data) {
+  const entries = Object.entries(data || {}).filter(([, v]) => v > 0);
+  if (!entries.length) { el.innerHTML = '<div class="empty-tip">暂无数据</div>'; return; }
+  const max = Math.max(...entries.map(([, v]) => v), 1);
+  const COLORS = ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#6b7280'];
+  el.innerHTML = entries.map(([k, v], i) => `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="width:90px;text-align:right;flex-shrink:0;font-size:13px;color:#6b7280">${esc(k)}</div>
+      <div style="flex:1;background:#f3f4f6;border-radius:4px;height:22px;position:relative;overflow:hidden">
+        <div style="width:${(v / max * 100)}%;height:100%;background:${COLORS[i % COLORS.length]};border-radius:4px"></div>
+      </div>
+      <div style="width:60px;font-weight:600;font-size:13px">${v}</div>
+    </div>`).join('');
+}
+
+/* 分组柱状图(近7日趋势) */
+function groupedBar(el, items) {
+  if (!items || !items.length) { el.innerHTML = '<div class="empty-tip">暂无数据</div>'; return; }
+  const W = 760, H = 240, PL = 36, PR = 10, PT = 24, PB = 34;
+  const innerW = W - PL - PR, innerH = H - PT - PB;
+  const n = items.length;
+  const max = Math.max(...items.map(i => Math.max(i.report_count, i.resolve_count)), 4);
+  const step = innerW / n;
+  const barW = Math.min(20, step / 3);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg">`;
+  // Y 轴网格
+  for (let g = 0; g <= 4; g++) {
+    const y = PT + innerH - (innerH * g / 4);
+    svg += `<line x1="${PL}" y1="${y}" x2="${W - PR}" y2="${y}" stroke="#f3f4f6" stroke-width="1"/>`;
+    svg += `<text x="${PL - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#9ca3af">${Math.round(max * g / 4)}</text>`;
+  }
+  items.forEach((it, i) => {
+    const cx = PL + step * i + step / 2;
+    const h1 = innerH * it.report_count / max;
+    const h2 = innerH * it.resolve_count / max;
+    svg += `<rect x="${cx - barW - 2}" y="${PT + innerH - h1}" width="${barW}" height="${h1}" fill="#2563eb" rx="2"><title>${it.date} 新增:${it.report_count}</title></rect>`;
+    svg += `<rect x="${cx + 2}" y="${PT + innerH - h2}" width="${barW}" height="${h2}" fill="#16a34a" rx="2"><title>${it.date} 完成:${it.resolve_count}</title></rect>`;
+    svg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#6b7280">${it.date}</text>`;
+  });
+  svg += `<rect x="${W - 200}" y="6" width="12" height="12" fill="#2563eb" rx="2"/><text x="${W - 184}" y="16" font-size="12" fill="#6b7280">新增隐患</text>`;
+  svg += `<rect x="${W - 116}" y="6" width="12" height="12" fill="#16a34a" rx="2"/><text x="${W - 100}" y="16" font-size="12" fill="#6b7280">整改完成</text>`;
+  svg += '</svg>';
+  el.innerHTML = svg;
+}
+
+(async function () {
+  try {
+    const s = await Api.get('/dashboard/summary');
+    document.getElementById('statGrid').innerHTML =
+      statCard('total', '隐患总数', s.total_hazard_count || 0) +
+      statCard('pending', '待办隐患', s.pending_hazard_count || 0) +
+      statCard('rate', '整改率', (s.rectify_rate || 0) + '%') +
+      statCard('risk', '风险点', s.risk_point_count || 0) +
+      statCard('danger', '危险源', s.danger_source_count || 0) +
+      statCard('today', '今日上报', s.today_report_count || 0) +
+      statCard('insp', '今日巡检', s.today_inspection_count || 0) +
+      statCard('mine', '随手拍上报', s.my_hazard_count || 0);
+
+    const [trend, riskDist, statusDist, typeDist] = await Promise.all([
+      Api.get('/dashboard/trend', { days: 7 }),
+      Api.get('/dashboard/risk-distribution'),
+      Api.get('/dashboard/hazard-status-distribution'),
+      Api.get('/dashboard/hazard-type-distribution'),
+    ]);
+    groupedBar(document.getElementById('trendChart'), trend);
+    hBar(document.getElementById('riskDist'), riskDist);
+    hBar(document.getElementById('statusDist'), statusDist);
+    hBar(document.getElementById('typeDist'), typeDist);
+  } catch (e) { errToast(e); }
+})();
+</script>
+</body>
+</html>

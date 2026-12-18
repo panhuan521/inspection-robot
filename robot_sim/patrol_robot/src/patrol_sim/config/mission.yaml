@@ -1,0 +1,97 @@
+# 巡检机器人 巡检任务配置（map 坐标系，原点 = 充电桩 = 机器人初始位置）
+mission:
+  robot_name: "巡检机器人-01"
+  autostart: false
+  dock:
+    id: "DOCK"
+    name: "充电桩"
+    x: 0.0
+    y: 0.0
+    yaw: 0.0
+  battery:
+    # 电量模型：演示用初始电量 36%，巡检到 P2 后自然触发一次“低电量自动回充 + 断点续巡”
+    initial: 36.0
+    drain_per_meter: 0.15
+    drain_per_sec: 0.10
+    low_threshold: 30.0
+    charge_rate_per_sec: 2.2
+    resume_threshold: 80.0
+  points:
+    - id: P1
+      name: "1#配电柜"
+      area: "配电区"
+      x: 2.62
+      y: 5.45
+      yaw: 0.0
+      tasks: [pointer_meter, indicator_lights]
+      pointer_meter:
+        item_name: "母线电压"
+        unit: "kV"
+        v_min: 0.0
+        v_max: 12.0
+        low_limit: 9.5
+        high_limit: 10.5
+        precision: 2
+      indicator_lights:
+        item_name: "指示灯状态"
+        labels: ["A相", "B相", "C相"]
+        expected: ["green", "green", "green"]
+    - id: P2
+      name: "2#配电柜"
+      area: "配电区"
+      x: 6.40
+      y: 1.37
+      yaw: 1.5708
+      tasks: [digital_meter, indicator_lights]
+      digital_meter:
+        item_name: "进线电流"
+        unit: "A"
+        low_limit: 0.0
+        high_limit: 300.0
+      indicator_lights:
+        item_name: "指示灯状态"
+        labels: ["A相", "B相", "C相"]
+        expected: ["green", "green", "green"]
+    - id: P3
+      name: "循环泵组"
+      area: "泵房区"
+      x: 9.40
+      y: 1.37
+      yaw: 1.5708
+      tasks: [thermal]
+      thermal:
+        item_name: "电机轴承温度"
+        unit: "℃"
+        low_limit: 0.0
+        high_limit: 75.0
+    - id: P4
+      name: "储罐区压力表"
+      area: "罐区"
+      x: 12.98
+      y: 5.05
+      yaw: 3.1416
+      tasks: [pointer_meter]
+      pointer_meter:
+        item_name: "储罐压力"
+        unit: "MPa"
+        v_min: 0.0
+        v_max: 1.0
+        low_limit: 0.30
+        high_limit: 0.60
+        precision: 2
+    - id: P5
+      name: "3#配电柜"
+      area: "配电区"
+      x: 8.40
+      y: 7.73
+      yaw: -1.5708
+      tasks: [digital_meter, indicator_lights]
+      digital_meter:
+        item_name: "母线电压"
+        unit: "V"
+        low_limit: 360.0
+        high_limit: 420.0
+      indicator_lights:
+        item_name: "指示灯状态"
+        labels: ["A相", "B相", "C相"]
+        expected: ["green", "green", "green"]

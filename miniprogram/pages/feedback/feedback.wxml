@@ -1,0 +1,12 @@
+<!-- 意见反馈 -->
+<view class="page">
+  <view class="card">
+    <view class="form-label">反馈内容</view>
+    <textarea class="textarea" placeholder="请描述您遇到的问题或建议（必填）"
+              value="{{content}}" bindinput="onContentInput" maxlength="1000" />
+    <view class="count">{{content.length}}/1000</view>
+    <view class="form-label contact-label">联系方式</view>
+    <input class="input" placeholder="手机号/邮箱（选填）" value="{{contact}}" bindinput="onContactInput" />
+  </view>
+  <button class="btn-primary submit-btn" bindtap="onSubmit" disabled="{{submitting}}">提交反馈</button>
+</view>

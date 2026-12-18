@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="../css/admin.css">
+<style>body { padding: 0; } .cell-img { width:52px;height:52px;object-fit:cover;border-radius:4px;border:1px solid var(--border);vertical-align:middle;cursor:pointer; }</style>
+</head>
+<body>
+<!-- 统计卡片 -->
+<div class="stat-grid" id="statGrid"></div>
+
+<div class="card">
+  <div class="card-header"><span>AI识别记录</span></div>
+  <div class="card-body">
+    <div class="toolbar">
+      <select id="fStatus">
+        <option value="">全部状态</option><option>待处理</option><option>已转为隐患</option><option>已忽略</option>
+      </select>
+      <button class="btn btn-primary" id="searchBtn">查询</button>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th>ID</th><th>图片</th><th>隐患类型</th><th>风险等级</th><th>置信度</th>
+          <th>描述</th><th>整改建议</th><th>状态</th><th>识别人</th><th>时间</th><th>操作</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pager"></div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let page = 1, pageSize = 10;
+
+async function loadStats() {
+  try {
+    const s = await Api.get('/ai/stats');
+    $('statGrid').innerHTML = `
+      <div class="stat-card"><div class="icon" style="background:#2563eb">数</div><div><div class="num">${s.total || 0}</div><div class="label">识别总数</div></div></div>
+      <div class="stat-card"><div class="icon" style="background:#16a34a">转</div><div><div class="num">${s.converted || 0}</div><div class="label">已转为隐患</div></div></div>
+      <div class="stat-card"><div class="icon" style="background:#6b7280">忽</div><div><div class="num">${s.ignored || 0}</div><div class="label">已忽略</div></div></div>
+      <div class="stat-card"><div class="icon" style="background:#d97706">%</div><div><div class="num">${(s.convert_rate || 0)}%</div><div class="label">转化率（准确率参考）</div></div></div>`;
+  } catch (e) { errToast(e); }
+}
+
+async function load() {
+  try {
+    const data = await Api.get('/ai/records', { page, page_size: pageSize, status: $('fStatus').value });
+    _listData = data.items || [];
+    $('tbody').innerHTML = _listData.map(r => `<tr>
+      <td>${r.id}</td>
+      <td><img class="cell-img" src="${esc(r.image_path)}" onclick="openImage('${esc(r.image_path)}')"></td>
+      <td>${esc(r.hazard_type || '-')}</td>
+      <td>${badge(r.risk_level)}</td>
+      <td>${r.confidence != null ? r.confidence + '%' : '-'}</td>
+      <td style="max-width:200px">${esc(r.description || '-')}</td>
+      <td style="max-width:200px">${esc(r.suggestion || '-')}</td>
+      <td>${badge(r.status)}</td>
+      <td>${esc(r.user ? (r.user.real_name || r.user.username) : '-')}</td>
+      <td>${fmtTime(r.created_at)}</td>
+      <td style="white-space:nowrap">
+        ${r.status === '待处理' ? `<button class="btn-link" onclick="convertRec(${r.id})">转为隐患</button>` : ''}
+        ${r.status === '待处理' ? `<button class="btn-link" onclick="editRec(${r.id})">编辑</button>` : ''}
+        ${r.status === '待处理' ? `<button class="btn-link" onclick="ignoreRec(${r.id})">忽略</button>` : ''}
+        ${Auth.isAdmin() ? `<button class="btn-link danger" onclick="delRec(${r.id})">删除</button>` : ''}
+      </td>
+    </tr>`).join('') || '<tr><td colspan="11" class="empty-tip">暂无数据</td></tr>';
+    renderPager($('pager'), { total: data.total, page, pageSize, onChange: p => { page = p; load(); } });
+  } catch (e) { errToast(e); }
+}
+
+let _riskPoints = [];
+async function loadRiskPoints() {
+  try { _riskPoints = (await Api.get('/risk-points/all')) || []; }
+  catch (e) { _riskPoints = []; }
+}
+
+// 修正/编辑识别结果
+function editRec(id) {
+  let record = null;
+  // 从已渲染行反查该记录信息（简化：通过存储的 listData）
+  const hit = (_listData || []).find(r => r.id === id);
+  record = hit;
+  const overlay = openModal(`
+    <div style="font-size:14px">
+      <div class="form-row"><label>隐患类型</label><input id="ed-type" class="form-input" placeholder="如 消防安全" value="${esc(record ? record.hazard_type : '')}"></div>
+      <div class="form-row"><label>风险等级</label>
+        <select id="ed-level" class="form-input">
+          ${['重大','较大','一般','低'].map(l => `<option ${record && record.risk_level === l ? 'selected' : ''}>${l}</option>`).join('')}
+        </select></div>
+      <div class="form-row"><label>隐患描述</label><textarea id="ed-desc" class="form-input" rows="3">${esc(record ? record.description : '')}</textarea></div>
+      <div class="form-row"><label>整改建议</label><textarea id="ed-sug" class="form-input" rows="3">${esc(record ? record.suggestion : '')}</textarea></div>
+    </div>`, '');
+  overlay.querySelector('.modal-header span').textContent = `修正识别结果 #${id}`;
+  overlay.querySelector('.modal-footer').innerHTML =
+    `<button class="btn" id="ed-cancel">取消</button><button class="btn btn-primary" id="ed-ok">保存</button>`;
+  overlay.querySelector('#ed-cancel').onclick = () => overlay.remove();
+  overlay.querySelector('.modal-close').onclick = () => overlay.remove();
+  overlay.querySelector('#ed-ok').onclick = () => {
+    const body = {
+      hazard_type: overlay.querySelector('#ed-type').value.trim() || undefined,
+      risk_level: overlay.querySelector('#ed-level').value,
+      description: overlay.querySelector('#ed-desc').value.trim() || undefined,
+      suggestion: overlay.querySelector('#ed-sug').value.trim() || undefined,
+    };
+    Api.put('/ai/records/' + id, body)
+      .then(() => { toast('识别结果已修正'); overlay.remove(); load(); loadStats(); })
+      .catch(e => { errToast(e); overlay.remove(); });
+  };
+}
+
+// 转为隐患上报
+async function convertRec(id) {
+  if (!_riskPoints.length) await loadRiskPoints();
+  const opts = `<option value="">不关联风险点</option>` +
+    _riskPoints.map(r => `<option value="${r.id}">${esc(r.name || ('风险点' + r.id))}</option>`).join('');
+  const overlay = openModal(`
+    <div style="font-size:14px">
+      <p style="line-height:1.8">将识别记录 #${id} 转为一条隐患上报（状态：待审核）。</p>
+      <div class="form-row"><label>隐患标题</label><input id="cv-title" class="form-input" placeholder="如 3号车间消防器材遮挡"></div>
+      <div class="form-row"><label>关联风险点</label><select id="cv-rp" class="form-input">${opts}</select></div>
+      <div class="form-row"><label>关联危险源ID</label><input id="cv-ds" class="form-input" type="number" placeholder="可选"></div>
+    </div>`, '');
+  overlay.querySelector('.modal-header span').textContent = `转为隐患 #${id}`;
+  overlay.querySelector('.modal-footer').innerHTML =
+    `<button class="btn" id="cf-cancel">取消</button><button class="btn btn-primary" id="cf-ok">确认转为隐患</button>`;
+  overlay.querySelector('#cf-cancel').onclick = () => overlay.remove();
+  overlay.querySelector('.modal-close').onclick = () => overlay.remove();
+  overlay.querySelector('#cf-ok').onclick = () => {
+    const body = {
+      title: overlay.querySelector('#cv-title').value.trim() || undefined,
+      risk_point_id: overlay.querySelector('#cv-rp').value ? Number(overlay.querySelector('#cv-rp').value) : undefined,
+      danger_source_id: overlay.querySelector('#cv-ds').value ? Number(overlay.querySelector('#cv-ds').value) : undefined,
+    };
+    Api.post(`/ai/records/${id}/convert`, body)
+      .then(res => { toast('已转为隐患：' + (res.hazard_no || '')); overlay.remove(); load(); loadStats(); })
+      .catch(e => { errToast(e); overlay.remove(); });
+  };
+}
+
+let _listData = [];
+function ignoreRec(id) {
+  Api.post(`/ai/records/${id}/ignore`).then(() => { toast('已忽略'); load(); loadStats(); }).catch(errToast);
+}
+function delRec(id) {
+  confirmBox(`确定删除识别记录 #${id} 吗？`).then(ok => {
+    if (!ok) return;
+    Api.del('/ai/records/' + id).then(() => { toast('删除成功'); load(); loadStats(); }).catch(errToast);
+  });
+}
+
+$('searchBtn').onclick = () => { page = 1; load(); };
+loadRiskPoints();
+loadStats();
+load();
+</script>
+</body>
+</html>

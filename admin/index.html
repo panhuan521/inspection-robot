@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>巡检机器人管理后台</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<div class="layout">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand">巡检机器人<small>隐患排查管理系统</small></div>
+    <nav id="menu">
+      <div class="menu-group">运营管理</div>
+      <div class="menu-item active" data-page="dashboard">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+        数据看板
+      </div>
+      <div class="menu-item" data-page="hazards">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.6H22l-6 4.6 2.3 7.4-6.3-4.5L5.7 21.6 8 14.2l-6-4.6h7.6z"/></svg>
+        隐患管理
+      </div>
+      <div class="menu-item" data-page="risks">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></svg>
+        风险点管理
+      </div>
+      <div class="menu-item" data-page="inspections">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        巡检管理
+      </div>
+      <div class="menu-item" data-page="ai">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4c0 1.1-.4 2-1.1 2.8A4 4 0 0 1 17 12a4 4 0 0 1-3.6 4A4 4 0 0 1 8 15c-1 0-1.8-.5-2.4-1.3L4 17l-1-1 1.6-3.3A4 4 0 0 1 4 9a4 4 0 0 1 8-7z"/></svg>
+        AI识别管理
+      </div>
+      <div class="menu-group">组织与系统</div>
+      <div class="menu-item" data-page="users">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5a3 3 0 0 1 0 6M18 20a5 5 0 0 0-2-4"/></svg>
+        用户与权限
+      </div>
+      <div class="menu-item" data-page="system">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        系统管理
+      </div>
+    </nav>
+  </aside>
+
+  <!-- 主区域 -->
+  <div class="main">
+    <div class="topbar">
+      <div class="page-title" id="pageTitle">数据看板</div>
+      <div class="user-info">
+        <span id="userName">-</span>
+        <span id="userRole" class="badge badge-blue">-</span>
+        <span class="logout" id="logoutBtn">退出登录</span>
+      </div>
+    </div>
+    <div class="content" id="content">
+      <div class="card"><div class="card-body" style="text-align:center;color:#9ca3af;padding:60px 0">页面加载中...</div></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+const PAGES = {
+  dashboard: { title: '数据看板', file: 'pages/dashboard.html' },
+  hazards: { title: '隐患管理', file: 'pages/hazards.html' },
+  risks: { title: '风险点管理', file: 'pages/risks.html' },
+  inspections: { title: '巡检管理', file: 'pages/inspections.html' },
+  ai: { title: 'AI识别管理', file: 'pages/ai.html' },
+  users: { title: '用户与权限', file: 'pages/users.html' },
+  system: { title: '系统管理', file: 'pages/system.html' },
+};
+
+(async function () {
+  // 登录校验
+  if (!Auth.token()) { location.replace('login.html'); return; }
+  let me = null;
+  try { me = await Api.get('/auth/me'); }
+  catch (e) { Auth.logout(); return; }
+  const u = me;
+  document.getElementById('userName').textContent = (u.real_name || u.username) + '（' + u.username + '）';
+  document.getElementById('userRole').textContent = u.role ? u.role.name : '-';
+  if (u.role) document.getElementById('userRole').className = 'badge badge-' + (u.role.code === 'admin' ? 'red' : u.role.code === 'manager' ? 'blue' : 'gray');
+
+  // 菜单切换
+  const content = document.getElementById('content');
+  function switchPage(name) {
+    const p = PAGES[name];
+    if (!p) return;
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.toggle('active', m.dataset.page === name));
+    document.getElementById('pageTitle').textContent = p.title;
+    content.innerHTML = '<div class="card"><div class="card-body" style="text-align:center;color:#9ca3af;padding:60px 0">页面加载中...</div></div>';
+    const iframe = document.createElement('iframe');
+    iframe.src = p.file;
+    iframe.style.width = '100%';
+    iframe.style.border = 'none';
+    iframe.style.flex = '1';
+    iframe.style.minHeight = 'calc(100vh - 60px)';
+    content.innerHTML = '';
+    content.appendChild(iframe);
+  }
+  document.querySelectorAll('.menu-item').forEach(m => m.addEventListener('click', () => switchPage(m.dataset.page)));
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    if (await confirmBox('确定退出登录吗？', '退出登录')) Auth.logout();
+  });
+
+  // 初始路由
+  const hash = location.hash.replace('#', '');
+  switchPage(PAGES[hash] ? hash : 'dashboard');
+})();
+</script>
+</body>
+</html>

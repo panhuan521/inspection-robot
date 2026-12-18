@@ -1,0 +1,19 @@
+# 构建上下文排除项
+**/__pycache__/**
+*.pyc
+*.pyo
+
+# 本地运行文件与密钥
+backend/.env
+backend/uploads/
+backend/sqlite.db
+*.log
+
+# 版本控制
+.git
+.gitignore
+.trae
+
+# 交付文档
+deploy/README-云托管.md
+*.bat

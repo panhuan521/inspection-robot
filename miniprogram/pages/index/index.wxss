@@ -1,0 +1,85 @@
+/* 首页样式 */
+.page { padding-bottom: 40rpx; }
+
+.banner {
+  background: linear-gradient(135deg, #2B7FFF, #4D9BFF);
+  padding: 40rpx 32rpx 90rpx;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hello { font-size: 38rpx; font-weight: 600; }
+.sub { font-size: 24rpx; opacity: 0.85; margin-top: 10rpx; }
+.banner-avatar {
+  width: 90rpx; height: 90rpx; border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  overflow: hidden;
+}
+.banner-avatar image { width: 100%; height: 100%; }
+.banner-avatar-text {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 38rpx; font-weight: 600;
+}
+
+/* 统计卡片 */
+.stats-row {
+  display: flex;
+  padding: 0 24rpx;
+  margin-top: -60rpx;
+  justify-content: space-between;
+}
+.stat-card {
+  width: 23%;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx 0;
+  text-align: center;
+  box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.05);
+}
+.stat-num { font-size: 40rpx; font-weight: 700; }
+.stat-name { font-size: 22rpx; color: #6B7280; margin-top: 8rpx; }
+.stat-blue .stat-num { color: #2B7FFF; }
+.stat-orange .stat-num { color: #F59E0B; }
+.stat-red .stat-num { color: #EF4444; }
+.stat-green .stat-num { color: #22C55E; }
+
+/* 快捷功能区 */
+.quick-card { margin-top: 24rpx; }
+.quick-title { font-size: 30rpx; font-weight: 600; margin-bottom: 20rpx; }
+.quick-grid { display: flex; flex-wrap: wrap; }
+.quick-item {
+  width: 25%;
+  text-align: center;
+  padding: 16rpx 0;
+}
+.quick-icon { font-size: 56rpx; line-height: 1.2; }
+.quick-name { font-size: 27rpx; font-weight: 500; margin-top: 10rpx; }
+.quick-desc { font-size: 20rpx; color: #9CA3AF; margin-top: 4rpx; }
+
+/* 更多服务 */
+.service-card { padding: 8rpx 28rpx; }
+.service-item {
+  display: flex;
+  align-items: center;
+  padding: 26rpx 0;
+  border-bottom: 2rpx solid #F3F4F6;
+}
+.service-item:last-child { border-bottom: none; }
+.service-icon {
+  width: 80rpx; height: 80rpx;
+  background: #F0F6FF; border-radius: 20rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 40rpx; margin-right: 24rpx;
+}
+.service-info { flex: 1; }
+.service-name { font-size: 30rpx; font-weight: 500; }
+.service-desc { font-size: 22rpx; color: #9CA3AF; margin-top: 6rpx; }
+.service-arrow { color: #C0C8D2; font-size: 36rpx; }
+
+.footer-tip {
+  text-align: center;
+  color: #C0C8D2;
+  font-size: 22rpx;
+  margin-top: 30rpx;
+}

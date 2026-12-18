@@ -1,0 +1,39 @@
+/* 风险点详情样式 */
+.page { padding-bottom: 60rpx; }
+
+.head-card { background: linear-gradient(135deg, #2B7FFF, #4DA3FF); }
+.head-row { display: flex; align-items: center; }
+.rp-name { flex: 1; color: #fff; font-size: 36rpx; font-weight: 600; }
+.head-card .tag { background: rgba(255,255,255,0.2); color: #fff; }
+.meta-line { color: rgba(255,255,255,0.85); font-size: 24rpx; margin-top: 10rpx; }
+.stat-row { display: flex; margin-top: 24rpx; }
+.stat { flex: 1; text-align: center; background: rgba(255,255,255,0.15); border-radius: 16rpx; padding: 18rpx 0; }
+.stat + .stat { margin-left: 16rpx; }
+.num { display: block; color: #fff; font-size: 40rpx; font-weight: 600; }
+.num.warn { color: #FFD666; }
+.lbl { color: rgba(255,255,255,0.8); font-size: 22rpx; }
+
+/* 二维码 */
+.qr-card { display: flex; flex-direction: column; align-items: center; }
+.qr-img { width: 360rpx; height: 360rpx; }
+.qr-tip { font-size: 22rpx; color: #9CA3AF; margin-top: 16rpx; }
+
+/* 危险源 */
+.ds-item { padding: 20rpx 0; border-bottom: 2rpx solid #F3F4F6; }
+.ds-item:last-child { border-bottom: none; padding-bottom: 0; }
+.ds-head { display: flex; align-items: center; }
+.ds-name { flex: 1; font-size: 30rpx; font-weight: 500; }
+.ds-meta { font-size: 24rpx; color: #9CA3AF; margin-top: 8rpx; }
+.ds-desc { font-size: 24rpx; color: #4B5563; margin-top: 8rpx; line-height: 1.5; }
+.ds-measures {
+  font-size: 24rpx; color: #22C55E; margin-top: 8rpx;
+  background: #F0FDF4; padding: 10rpx 16rpx; border-radius: 8rpx;
+}
+
+/* 历史隐患 */
+.hazard-item { padding: 18rpx 0; border-bottom: 2rpx solid #F3F4F6; }
+.hazard-item:last-child { border-bottom: none; }
+.hazard-head { display: flex; align-items: center; }
+.hazard-title { flex: 1; font-size: 28rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hazard-meta { font-size: 22rpx; color: #9CA3AF; margin-top: 8rpx; }
+.dot { margin: 0 10rpx; }

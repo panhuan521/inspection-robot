@@ -1,0 +1,68 @@
+<!-- 随手拍 -->
+<view class="page">
+
+  <!-- 拍照区域 -->
+  <view class="card">
+    <view class="camera-box" bindtap="onCameraTap">
+      <view class="camera-icon">📷</view>
+      <view class="camera-text" wx:if="{{images.length === 0}}">点击拍照 / 从相册选择现场图片</view>
+    </view>
+    <!-- 已选图片 -->
+    <view class="img-grid" wx:if="{{images.length > 0}}">
+      <view class="img-item" wx:for="{{images}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" />
+        <view class="img-del" data-idx="{{index}}" catchtap="onRemoveImage">×</view>
+      </view>
+      <view class="img-item img-add" bindtap="onCameraTap" wx:if="{{images.length < 3}}">＋</view>
+    </view>
+
+    <!-- 表单 -->
+    <view class="form-item">
+      <view class="form-label">隐患类型</view>
+      <picker mode="selector" range="{{hazardTypes}}" bindchange="onTypeChange">
+        <view class="form-value {{hazardType ? '' : 'form-placeholder'}}">{{hazardType || '请选择隐患类型'}}</view>
+      </picker>
+    </view>
+    <view class="form-item">
+      <view class="form-label">风险等级</view>
+      <picker mode="selector" range="{{riskLevels}}" bindchange="onLevelChange">
+        <view class="form-value">{{riskLevel}}</view>
+      </picker>
+    </view>
+    <view class="form-item">
+      <view class="form-label">风险地点</view>
+      <picker mode="selector" range="{{riskPoints}}" range-key="name" bindchange="onRiskPointChange">
+        <view class="form-value {{riskPointId ? '' : 'form-placeholder'}}">
+          {{riskPointText || '请选择风险地点(可选)'}}
+        </view>
+      </picker>
+    </view>
+    <view class="form-item form-item-top">
+      <view class="form-label">隐患描述</view>
+      <textarea class="desc-input" placeholder="请描述隐患具体情况、位置、危害等" maxlength="500"
+                value="{{description}}" bindinput="onDescInput" auto-height />
+    </view>
+
+    <button class="btn-primary submit-btn" bindtap="onSubmit" disabled="{{submitting}}">
+      {{submitting ? '提交中...' : '一键提交'}}
+    </button>
+  </view>
+
+  <!-- 我的上报记录 -->
+  <view class="section-title">我的上报记录</view>
+  <view class="card list-card" wx:if="{{list.length > 0}}">
+    <view class="hazard-item" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+      <view class="hazard-top">
+        <text class="hazard-title">{{item.title}}</text>
+        <text class="tag {{item.statusClass}}">{{item.status}}</text>
+      </view>
+      <view class="hazard-meta">
+        <text>{{item.hazard_type || '未分类'}}</text>
+        <text class="dot">·</text>
+        <text>{{item.reportTime}}</text>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{!hasMore && list.length > 0}}">没有更多了</view>
+  </view>
+  <view class="empty" wx:if="{{list.length === 0}}">暂无上报记录，快拿起手机拍一拍</view>
+</view>

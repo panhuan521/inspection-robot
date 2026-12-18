@@ -1,0 +1,60 @@
+<!-- AI隐患识别 -->
+<view class="page">
+  <!-- 上传区 -->
+  <view class="card upload-card">
+    <view class="upload-box" bindtap="onChooseImage">
+      <image wx:if="{{imagePath}}" src="{{imagePath}}" class="upload-img" mode="aspectFill" />
+      <view wx:else class="upload-empty">
+        <view class="upload-icon">＋</view>
+        <view class="upload-text">拍照 / 从相册选择现场图片</view>
+      </view>
+    </view>
+    <button class="btn-primary" bindtap="onRecognize" disabled="{{recognizing}}">
+      {{recognizing ? '识别中...' : (imagePath ? '开始AI识别' : '选择图片后识别')}}
+    </button>
+    <view class="ai-tip">AI将自动识别：隐患类别 · 风险等级 · 隐患描述 · 整改建议</view>
+  </view>
+
+  <!-- 识别结果 -->
+  <view class="section-title" wx:if="{{result}}">识别结果</view>
+  <view class="card result-card" wx:if="{{result}}">
+    <view class="result-row">
+      <text class="result-label">隐患类别</text>
+      <text class="result-value">{{result.hazard_type || '-'}}</text>
+    </view>
+    <view class="result-row">
+      <text class="result-label">风险等级</text>
+      <text class="result-value level-warn">{{result.risk_level || '-'}}</text>
+    </view>
+    <view class="result-row">
+      <text class="result-label">识别置信度</text>
+      <text class="result-value">{{result.confidence}}%</text>
+    </view>
+    <view class="result-desc">
+      <text class="result-label block">隐患描述</text>
+      <text class="desc-text">{{result.description || '无'}}</text>
+    </view>
+    <view class="result-desc">
+      <text class="result-label block">整改建议</text>
+      <text class="desc-text">{{result.suggestion || '无'}}</text>
+    </view>
+    <button class="btn-ghost convert-btn" bindtap="onConvert">一键转为隐患上报</button>
+  </view>
+
+  <!-- 历史识别记录 -->
+  <view class="section-title">识别记录</view>
+  <view class="list" wx:if="{{records.length > 0}}">
+    <view class="card record-card" wx:for="{{records}}" wx:key="id">
+      <view class="record-head">
+        <image wx:if="{{item.imgUrl}}" src="{{item.imgUrl}}" class="record-img" mode="aspectFill" />
+        <view class="record-info">
+          <view class="record-line">{{item.hazard_type || '未识别'}} · {{item.risk_level || '-'}}</view>
+          <view class="record-meta">{{item.time}}</view>
+          <text class="tag {{item.status === '已转为隐患' ? 'tag-green' : (item.status === '已忽略' ? 'tag-gray' : 'tag-blue')}}">{{item.status}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{!hasMore}}">没有更多了</view>
+  </view>
+  <view class="empty" wx:else>暂无识别记录</view>
+</view>

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>巡检机器人 · 智能巡检机器人监控平台</title>
+<style>
+  :root{
+    --bg:#070c16; --panel:#0e1626; --panel2:#111c30; --line:#1d2c46;
+    --txt:#dbe7f5; --dim:#7f93ad; --cyan:#27d3f5; --blue:#3b82f6;
+    --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --violet:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:radial-gradient(1200px 600px at 50% -10%, #10203a 0%, var(--bg) 60%);
+    color:var(--txt); font-family:"Microsoft YaHei","Noto Sans CJK SC","PingFang SC",sans-serif;
+    display:flex; flex-direction:column; overflow:hidden; font-size:13px;
+  }
+  /* ---------------- header ---------------- */
+  header{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 18px; border-bottom:1px solid var(--line);
+    background:linear-gradient(90deg,#0b1526 0%,#0e1c33 50%,#0b1526 100%);
+    flex:0 0 auto;
+  }
+  .brand{display:flex; align-items:baseline; gap:12px}
+  .brand h1{
+    font-size:22px; letter-spacing:3px; font-weight:800;
+    background:linear-gradient(90deg,#7fe7ff,#3b82f6); -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand span{color:var(--dim); font-size:12px; letter-spacing:1px}
+  .hdr-right{display:flex; align-items:center; gap:10px}
+  .pill{
+    padding:4px 12px; border-radius:999px; font-size:12px; border:1px solid var(--line);
+    background:#0c1729; color:var(--dim); white-space:nowrap;
+  }
+  .pill.ok{color:#86efac; border-color:#14532d; background:#0a1f14}
+  .pill.bad{color:#fca5a5; border-color:#7f1d1d; background:#220c0c}
+  .pill.warn{color:#fcd34d; border-color:#78350f; background:#221605}
+  #clock{font-family:Consolas,monospace; font-size:14px; color:#9fd8ff; min-width:76px; text-align:center}
+  a.btn-link{
+    color:#bfe9ff; text-decoration:none; border:1px solid #1e4b6b; background:#0c2336;
+    padding:5px 14px; border-radius:6px; font-size:12px; transition:.2s;
+  }
+  a.btn-link:hover{background:#123552; border-color:var(--cyan)}
+  /* ---------------- layout ---------------- */
+  main{
+    flex:1 1 auto; min-height:0; display:grid; gap:12px; padding:12px 14px 0 14px;
+    grid-template-columns: 300px minmax(0,1fr) 372px;
+  }
+  .bottom{
+    flex:0 0 232px; display:grid; gap:12px; padding:12px 14px 14px 14px;
+    grid-template-columns: 1.25fr 1fr; min-height:0;
+  }
+  .card{
+    background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);
+    border:1px solid var(--line); border-radius:10px; padding:12px 14px;
+    display:flex; flex-direction:column; min-height:0; position:relative;
+    box-shadow:0 0 0 1px rgba(39,211,245,.03), 0 8px 24px rgba(0,0,0,.35);
+  }
+  .card-title{
+    display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700;
+    color:#9fd8ff; letter-spacing:1px; margin-bottom:10px; flex:0 0 auto;
+  }
+  .card-title::before{content:""; width:3px; height:13px; border-radius:2px; background:var(--cyan)}
+  .card-title .sub{font-weight:400; color:var(--dim); font-size:11px; margin-left:auto}
+  .col{display:flex; flex-direction:column; gap:12px; min-height:0}
+  /* ---------------- mission card ---------------- */
+  .state-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
+  .state-badge{
+    font-size:15px; font-weight:800; padding:3px 12px; border-radius:6px; letter-spacing:1px;
+    background:#0b2a3d; color:var(--cyan); border:1px solid #14506b;
+  }
+  .state-badge.run{background:#062b18; color:#4ade80; border-color:#166534}
+  .state-badge.warn{background:#2a1d05; color:#fbbf24; border-color:#78350f}
+  .state-badge.done{background:#0c2340; color:#93c5fd; border-color:#1e40af}
+  .state-badge.stop{background:#2a1010; color:#f87171; border-color:#7f1d1d}
+  #eventText{
+    font-size:12px; color:#cfe6ff; background:#0a1628; border:1px solid #16263f;
+    border-radius:6px; padding:6px 9px; min-height:30px; line-height:1.5; margin-bottom:10px;
+  }
+  .kv{display:flex; justify-content:space-between; font-size:12px; padding:3px 0; color:var(--dim)}
+  .kv b{color:var(--txt); font-weight:600}
+  .bar{height:9px; background:#0a1628; border:1px solid #1b2d48; border-radius:6px; overflow:hidden; margin:4px 0 2px}
+  .bar>i{display:block; height:100%; width:0; background:linear-gradient(90deg,#16a34a,#4ade80); transition:width .5s}
+  .bar.low>i{background:linear-gradient(90deg,#b91c1c,#f87171)}
+  .bar.chg>i{background:linear-gradient(90deg,#0369a1,#38bdf8); animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  .points{display:flex; gap:6px; margin:8px 0 4px}
+  .pt-dot{
+    flex:1; text-align:center; font-size:11px; padding:4px 0; border-radius:5px;
+    background:#0a1628; border:1px solid #1b2d48; color:var(--dim);
+  }
+  .pt-dot.normal{background:#052e16; border-color:#166534; color:#4ade80}
+  .pt-dot.alarm{background:#3b0d0d; border-color:#991b1b; color:#fca5a5}
+  .pt-dot.error{background:#2b1c05; border-color:#92400e; color:#fcd34d}
+  .pt-dot.cur{outline:2px solid var(--cyan); outline-offset:1px}
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0}
+  .stat{background:#0a1628; border:1px solid #16263f; border-radius:6px; padding:6px 4px; text-align:center}
+  .stat b{display:block; font-size:19px; font-weight:800; line-height:1.2}
+  .stat span{font-size:11px; color:var(--dim)}
+  .stat.g b{color:var(--green)} .stat.r b{color:var(--red)} .stat.a b{color:var(--amber)}
+  .actions{display:flex; gap:8px; margin-top:auto; padding-top:10px}
+  .btn{
+    flex:1; padding:9px 0; border-radius:7px; border:1px solid #1e4b6b; cursor:pointer;
+    background:#0c2336; color:#bfe9ff; font-size:13px; font-weight:700; letter-spacing:1px;
+    transition:.15s; font-family:inherit;
+  }
+  .btn:hover{background:#123552; border-color:var(--cyan)}
+  .btn:disabled{opacity:.4; cursor:not-allowed}
+  .btn.primary{background:linear-gradient(180deg,#0e7490,#075985); border-color:#22d3ee; color:#e0f9ff}
+  .btn.primary:hover{filter:brightness(1.15)}
+  .btn.danger{background:#3b1212; border-color:#b91c1c; color:#fecaca}
+  .btn.danger:hover{background:#4c1717}
+  .btn.sm{flex:0 0 auto; padding:4px 12px; font-size:12px; letter-spacing:0}
+  /* ---------------- events ---------------- */
+  .event-card{flex:1 1 auto; overflow:hidden}
+  #events{list-style:none; overflow-y:auto; flex:1; font-size:12px}
+  #events li{padding:5px 2px; border-bottom:1px dashed #182740; color:#b9cbe0; line-height:1.45}
+  #events li time{color:#5c7796; font-family:Consolas,monospace; margin-right:6px; font-size:11px}
+  /* ---------------- map ---------------- */
+  .map-card{position:relative; overflow:hidden; padding:12px 12px 10px}
+  #mapWrap{flex:1; min-height:0; display:flex; align-items:center; justify-content:center; position:relative}
+  #map{max-width:100%; max-height:100%; border-radius:6px; border:1px solid #14233b; background:#070d18}
+  .legend{
+    display:flex; gap:14px; font-size:11px; color:var(--dim); margin-top:8px; flex-wrap:wrap; align-items:center;
+  }
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px}
+  .map-info{
+    position:absolute; top:46px; right:22px; font-size:11px; color:#6f8bab; font-family:Consolas,monospace;
+    background:rgba(7,13,24,.72); padding:3px 8px; border-radius:4px; border:1px solid #14233b;
+  }
+  /* ---------------- cameras ---------------- */
+  .cam-card{flex:1 1 0; min-height:0}
+  .cam-box{
+    flex:1; min-height:0; background:#050a12; border:1px solid #14233b; border-radius:6px;
+    overflow:hidden; display:flex; align-items:center; justify-content:center; position:relative;
+  }
+  .cam-box img{width:100%; height:100%; object-fit:contain; display:block}
+  .cam-box img{filter:saturate(1.28) contrast(1.14) brightness(1.05)}
+  .cam-box img.thermal{filter:saturate(1.15) contrast(1.08)}
+  .cam-hud{position:absolute; right:8px; top:8px; font-size:11px; padding:2px 8px; border-radius:4px;
+    background:rgba(5,12,22,.72); color:#9fb6d8; border:1px solid #173a55; pointer-events:none}
+  .cam-box .off{position:absolute; color:#44597a; font-size:12px}
+  .cam-box::after{content:""; position:absolute; inset:0; pointer-events:none;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.10) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.38) 100%);
+    mix-blend-mode:multiply}
+  .cam-osd{position:absolute; left:8px; bottom:6px; font:11px/1.4 Consolas,monospace; color:#9fe8c8;
+    text-shadow:0 0 4px rgba(0,0,0,.8); pointer-events:none; letter-spacing:.5px}
+  .cam-tag{
+    position:absolute; left:8px; top:8px; font-size:11px; padding:2px 8px; border-radius:4px;
+    background:rgba(5,12,22,.72); color:#8fd8ff; border:1px solid #173a55;
+  }
+  .cam-tag.rec::before{content:"●"; color:#ef4444; margin-right:4px; animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+  /* ---------------- tables ---------------- */
+  .tbl-wrap{flex:1; min-height:0; overflow-y:auto}
+  table{width:100%; border-collapse:collapse; font-size:12px}
+  th{
+    text-align:left; color:#7fa3c7; font-weight:600; padding:5px 6px; position:sticky; top:0;
+    background:#0d1930; border-bottom:1px solid #1d2c46; white-space:nowrap; font-size:11px;
+  }
+  td{padding:5px 6px; border-bottom:1px solid #131f33; color:#c6d6ea; white-space:nowrap}
+  tr:hover td{background:#0f1d33}
+  .tag{padding:1px 8px; border-radius:4px; font-size:11px; font-weight:700}
+  .tag.ok{background:#052e16; color:#4ade80}
+  .tag.bad{background:#3b0d0d; color:#fca5a5}
+  .tag.err{background:#2b1c05; color:#fcd34d}
+  .tag.pending{background:#2b1c05; color:#fbbf24}
+  .tag.done{background:#052e16; color:#4ade80}
+  .tag.high{background:#3b0d0d; color:#fca5a5}
+  .tag.normal{background:#1e293b; color:#93c5fd}
+  .empty{color:#44597a; text-align:center; padding:18px 0; font-size:12px}
+  ::-webkit-scrollbar{width:6px; height:6px}
+  ::-webkit-scrollbar-thumb{background:#1e3352; border-radius:3px}
+  ::-webkit-scrollbar-track{background:transparent}
+  @media (max-width:1280px){
+    main{grid-template-columns:260px minmax(0,1fr) 300px}
+    .bottom{flex-basis:200px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>巡检机器人</h1>
+    <span>智能巡检机器狗 · 自主导航巡检仿真监控平台</span>
+  </div>
+  <div class="hdr-right">
+    <span class="pill" id="rosPill">ROS 连接中…</span>
+    <span class="pill" id="modePill">模式 --</span>
+    <span class="pill" id="camPill">相机 --</span>
+    <span id="clock">--:--:--</span>
+    <a class="btn-link" id="reportLink" href="#" target="_blank">巡检报告 ↗</a>
+  </div>
+</header>
+
+<main>
+  <!-- 左列：任务状态 + 事件 -->
+  <section class="col">
+    <div class="card">
+      <div class="card-title">任务状态<span class="sub" id="missionId">--</span></div>
+      <div class="state-row">
+        <span class="state-badge" id="stateBadge">待命</span>
+        <span style="font-size:11px;color:var(--dim)" id="battText">电量 --%</span>
+      </div>
+      <div id="eventText">系统启动中…</div>
+      <div class="bar" id="battBar"><i></i></div>
+      <div class="kv"><span>当前目标</span><b id="target">--</b></div>
+      <div class="kv"><span>剩余距离</span><b id="dist">--</b></div>
+      <div class="kv"><span>巡检进度</span><b id="progress">0 / 0</b></div>
+      <div class="points" id="ptDots"></div>
+      <div class="stats">
+        <div class="stat g"><b id="stNormal">0</b><span>正常点位</span></div>
+        <div class="stat r"><b id="stAlarm">0</b><span>异常点位</span></div>
+        <div class="stat a"><b id="stAlerts">0</b><span>告警/工单</span></div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="btnStart">开始巡检</button>
+        <button class="btn danger" id="btnStop">停止</button>
+      </div>
+    </div>
+    <div class="card event-card">
+      <div class="card-title">运行事件</div>
+      <ul id="events"></ul>
+    </div>
+  </section>
+
+  <!-- 中列：地图 -->
+  <section class="card map-card">
+    <div class="card-title">SLAM 建图与实时定位<span class="sub" id="mapSub">等待地图…</span></div>
+    <div class="map-info" id="mapInfo"></div>
+    <div id="mapWrap"><canvas id="map" width="760" height="480"></canvas></div>
+    <div class="legend">
+      <span><i style="background:#e8dcc8"></i>障碍物/墙体</span>
+      <span><i style="background:#3e2c1e"></i>可通行区域</span>
+      <span><i style="background:#27d3f5;border-radius:50%"></i>机器狗</span>
+      <span><i style="background:#22c55e;border-radius:50%"></i>正常点位</span>
+      <span><i style="background:#ef4444;border-radius:50%"></i>异常点位</span>
+      <span><i style="background:#a78bfa"></i>全局规划路径</span>
+      <span><i style="background:#facc15;border-radius:50%"></i>激光雷达点</span>
+    </div>
+  </section>
+
+  <!-- 右列：摄像头 -->
+  <section class="col">
+    <div class="card cam-card">
+      <div class="card-title">可见光摄像头<span class="sub" id="camSub">/camera/image_compressed</span></div>
+      <div class="cam-box">
+        <img id="camImg" alt="">
+        <div class="off" id="camOff">等待视频流…</div>
+        <span class="cam-tag rec">RGB 实时</span>
+        <span class="cam-hud" id="camHud">-- fps</span>
+        <span class="cam-osd" id="camOsd">CAM-01 · --:--:--</span>
+      </div>
+    </div>
+    <div class="card cam-card">
+      <div class="card-title">红外热成像<span class="sub" id="therSub">/thermal/image_compressed</span></div>
+      <div class="cam-box">
+        <img id="therImg" class="thermal" alt="">
+        <div class="off" id="therOff">等待热像流…</div>
+        <span class="cam-tag rec">IR 热成像</span>
+        <span class="cam-hud" id="therHud">-- fps</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 底部：巡检记录 + 告警工单 -->
+<div class="bottom">
+  <div class="card">
+    <div class="card-title">巡检记录<span class="sub" id="recSub">0 条</span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>时间</th><th>点位</th><th>巡检项</th><th>识别结果</th><th>判定</th><th>说明</th></tr></thead>
+        <tbody id="recBody"><tr><td colspan="6" class="empty">暂无巡检记录</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">异常告警与工单<span class="sub" id="woSub">0 条</span></div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>工单号</th><th>点位</th><th>告警内容</th><th>优先级</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody id="woBody"><tr><td colspan="6" class="empty">暂无告警</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "";
+/* ==================== 常量：巡检点位（与 mission.yaml 保持一致） ==================== */
+const DOCK = {id:"DOCK", name:"充电桩", x:0.0, y:0.0};
+const POINTS = [
+  {id:"P1", name:"1#配电柜",      x:2.62,  y:5.45},
+  {id:"P2", name:"2#配电柜",      x:6.40,  y:1.37},
+  {id:"P3", name:"循环泵组",      x:9.40,  y:1.37},
+  {id:"P4", name:"储罐区压力表",  x:12.98, y:5.05},
+  {id:"P5", name:"3#配电柜",      x:8.40,  y:7.73},
+];
+const STATE_TXT = {
+  IDLE:"待命", NAVIGATING:"自主导航中", INSPECTING:"AI 识别中", DOCKING:"返回充电桩",
+  CHARGING:"自动充电中", COMPLETED:"巡检完成", STOPPED:"已停止"
+};
+const STATE_CLS = {
+  IDLE:"", NAVIGATING:"run", INSPECTING:"run", DOCKING:"warn", CHARGING:"warn",
+  COMPLETED:"done", STOPPED:"stop"
+};
+
+/* ==================== 全局状态 ==================== */
+let S = {state:{}, mapReady:false, mapMeta:null, mapImg:null, mapLoadT:0};
+const $ = id => document.getElementById(id);
+
+/* ==================== 时钟 ==================== */
+setInterval(()=>{
+  const d = new Date();
+  $("clock").textContent = d.toTimeString().slice(0,8);
+}, 500);
+
+/* ==================== 地图加载 ==================== */
+async function loadMapMeta(){
+  try{
+    const r = await fetch(API + "/api/map/meta"); const j = await r.json();
+    if(!j.ready) return;
+    const changed = !S.mapMeta || S.mapMeta.width!==j.width || S.mapMeta.height!==j.height
+                    || S.mapMeta.origin.x!==j.origin.x || S.mapMeta.origin.y!==j.origin.y;
+    S.mapMeta = j;
+    if(changed || !S.mapImg){
+      const img = new Image();
+      img.onload = ()=>{ S.mapImg = img; S.mapReady = true; };
+      img.src = API + "/api/map/image.png?t=" + Date.now();
+    }
+  }catch(e){}
+}
+setInterval(loadMapMeta, 3000);
+loadMapMeta();
+
+/* ==================== 状态轮询 ==================== */
+let _stateOkAt = Date.now();
+async function fetchT(url, ms){
+  const ctl = new AbortController();
+  const t = setTimeout(()=>ctl.abort(), ms || 6000);
+  try{ return await fetch(url, {signal: ctl.signal}); } finally { clearTimeout(t); }
+}
+async function pollState(){
+  try{
+    const r = await fetchT(API + "/api/state", 6000); const j = await r.json();
+    S.state = j;
+    _stateOkAt = Date.now();
+    renderHeader(j);
+    renderMission(j.mission || {});
+  }catch(e){}
+  setTimeout(pollState, 1200);
+}
+pollState();
+setInterval(()=>{ if(Date.now() - _stateOkAt > 30000){ location.reload(); } }, 5000);
+
+function renderHeader(j){
+  const ros = $("rosPill");
+  if(j.ros_ready){ ros.textContent = "ROS 在线"; ros.className = "pill ok"; }
+  else { ros.textContent = "ROS 离线"; ros.className = "pill bad"; }
+  const m = j.mission || {};
+  $("modePill").textContent = "模式 " + (m.mode === "resume" ? "断点续巡" : (m.mode || "--"));
+  const cam = $("camPill");
+  if(j.camera_ok){ cam.textContent = "相机 " + (j.camera_fps||0).toFixed(1) + " fps"; cam.className = "pill ok"; }
+  else { cam.textContent = "相机 无信号"; cam.className = "pill bad"; }
+  // 视频占位
+  $("camOff").style.display = j.camera_ok ? "none" : "block";
+  $("therOff").style.display = j.thermal_ok ? "none" : "block";
+  $("camHud").textContent = (j.camera_fps || 0).toFixed(1) + " fps";
+  $("therHud").textContent = (j.thermal_fps || 0).toFixed(1) + " fps";
+}
+
+function renderMission(m){
+  $("missionId").textContent = m.mission_id ? ("任务 " + m.mission_id) : "--";
+  const st = m.state || "IDLE";
+  const badge = $("stateBadge");
+  badge.textContent = STATE_TXT[st] || st;
+  badge.className = "state-badge " + (STATE_CLS[st] || "");
+  $("eventText").textContent = m.event || "等待任务指令";
+  $("target").textContent = m.target || (m.goal_type === "dock_return" || m.goal_type === "dock_charge" ? "充电桩" : "--");
+  $("dist").textContent = (m.distance_remaining === null || m.distance_remaining === undefined) ? "--" : (m.distance_remaining.toFixed(2) + " m");
+  if(m.distance_remaining !== null && m.distance_remaining !== undefined && m.distance_remaining < 0.25
+     && (st === "NAVIGATING" || st === "INSPECTING")){
+    $("dist").textContent = m.distance_remaining.toFixed(2) + " m · 已到点停稳识别中";
+  }
+  const idx = m.index || 0, total = m.total || POINTS.length;
+  $("progress").textContent = (st === "COMPLETED" ? total : Math.min(idx + (st === "INSPECTING" ? 1 : 0), total)) + " / " + total;
+  // 电量
+  const b = m.battery === undefined ? 0 : m.battery;
+  $("battText").textContent = "电量 " + b.toFixed(0) + "%" + (m.charging ? " · 充电中⚡" : "");
+  const bar = $("battBar");
+  bar.className = "bar" + (m.charging ? " chg" : (b <= 30 ? " low" : ""));
+  bar.firstElementChild.style.width = Math.max(0, Math.min(100, b)) + "%";
+  // 点位状态
+  const ps = m.points_status || {};
+  const dots = $("ptDots"); dots.innerHTML = "";
+  const curId = m.current_point ? m.current_point.id : null;
+  POINTS.forEach(p=>{
+    const d = document.createElement("div");
+    const stt = ps[p.id] || "";
+    d.className = "pt-dot " + stt + (curId === p.id ? " cur" : "");
+    d.textContent = p.id;
+    d.title = p.name + (stt === "normal" ? " · 正常" : stt === "alarm" ? " · 异常" : stt === "error" ? " · 识别失败" : " · 待巡检");
+    dots.appendChild(d);
+  });
+  // 统计
+  const stats = m.stats || {};
+  $("stNormal").textContent = stats.normal || 0;
+  $("stAlarm").textContent = stats.alarm || 0;
+  var al = (typeof m.alerts === "number") ? m.alerts : ((m.alerts && m.alerts.length) || stats.alerts || 0);
+  $("stAlerts").textContent = al;
+  // 按钮可用性
+  const running = ["NAVIGATING","INSPECTING","DOCKING","CHARGING"].includes(st);
+  $("btnStart").disabled = running;
+  $("btnStop").disabled = !running;
+}
+
+/* ==================== 地图绘制 ==================== */
+const cv = $("map"), ctx = cv.getContext("2d");
+function resizeCanvas(){
+  if(!S.mapMeta) return;
+  const W = S.mapMeta.width, H = S.mapMeta.height;
+  const S_ = Math.max(1, Math.floor(900 / Math.max(W, 1) * 1.0)); // 放大倍数
+  const scale = Math.min(900 / W, 560 / H);
+  cv.width = Math.round(W * scale);
+  cv.height = Math.round(H * scale);
+  S.px = {sx: cv.width / W, sy: cv.height / H, W, H};
+}
+function w2c(wx, wy){
+  const m = S.mapMeta, p = S.px;
+  const ox = m.origin.x, oy = m.origin.y, res = m.resolution;
+  const px = (wx - ox) / res * p.sx;
+  const py = (m.height - (wy - oy) / res) * p.sy;
+  return [px, py];
+}
+
+function drawMap(){
+  requestAnimationFrame(drawMap);
+  if(!S.mapMeta || !S.mapImg){ return; }
+  if(!S.px || S.px.W !== S.mapMeta.width) resizeCanvas();
+  const p = S.px;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  // 1. 地图底图（上下翻转）
+  ctx.save();
+  ctx.translate(0, cv.height);
+  ctx.scale(1, -1);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(S.mapImg, 0, 0, cv.width, cv.height);
+  ctx.restore();
+
+  // 网格
+  ctx.strokeStyle = "rgba(60,110,170,.12)"; ctx.lineWidth = 1;
+  const m = S.mapMeta, stepM = 2.0;
+  const x0 = Math.ceil(m.origin.x / stepM) * stepM;
+  for(let wx = x0; wx < m.origin.x + m.width * m.resolution; wx += stepM){
+    const [cx] = w2c(wx, 0);
+    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, cv.height); ctx.stroke();
+  }
+  const y0 = Math.ceil(m.origin.y / stepM) * stepM;
+  for(let wy = y0; wy < m.origin.y + m.height * m.resolution; wy += stepM){
+    const [, cy] = w2c(0, wy);
+    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(cv.width, cy); ctx.stroke();
+  }
+
+  // 2. 激光点
+  const scan = S.state.scan || [];
+  ctx.fillStyle = "rgba(250,204,21,.85)";
+  for(const [sx, sy] of scan){
+    const [cx, cy] = w2c(sx, sy);
+    ctx.fillRect(cx - 1, cy - 1, 2.5, 2.5);
+  }
+
+  // 3. 全局路径
+  const path = S.state.path || [];
+  if(path.length > 1){
+    ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 2.2; ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    path.forEach((pt, i)=>{
+      const [cx, cy] = w2c(pt[0], pt[1]);
+      i ? ctx.lineTo(cx, cy) : ctx.moveTo(cx, cy);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // 4. 巡检点
+  const ms = S.state.mission || {};
+  const ps = ms.points_status || {};
+  const curId = ms.current_point ? ms.current_point.id : null;
+  const drawPt = (pt, status, isDock)=>{
+    const [cx, cy] = w2c(pt.x, pt.y);
+    let color = "#64748b";
+    if(status === "normal") color = "#22c55e";
+    else if(status === "alarm") color = "#ef4444";
+    else if(status === "error") color = "#f59e0b";
+    if(isDock) color = "#38bdf8";
+    // 光圈
+    if(curId === pt.id){
+      ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(39,211,245,.9)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 21, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(39,211,245,.3)"; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = "#07101d"; ctx.stroke();
+    ctx.font = "bold 12px Consolas, 'Microsoft YaHei'";
+    ctx.fillStyle = "#e2f3ff"; ctx.textAlign = "center";
+    ctx.fillText(pt.id === "DOCK" ? "⚡" : pt.id, cx, cy - 12);
+    ctx.font = "11px 'Microsoft YaHei'";
+    ctx.fillStyle = "rgba(190,215,240,.85)";
+    ctx.fillText(pt.name, cx, cy + 21);
+  };
+  drawPt(DOCK, "", true);
+  POINTS.forEach(pt => drawPt(pt, ps[pt.id] || "", false));
+
+  // 5. 机器狗
+  const rb = S.state.robot || {x:0, y:0, yaw:0};
+  const [rx, ry] = w2c(rb.x, rb.y);
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.rotate(-rb.yaw);
+  // 车体光晕
+  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
+  g.addColorStop(0, "rgba(39,211,245,.45)"); g.addColorStop(1, "rgba(39,211,245,0)");
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
+  // 箭头形车体
+  ctx.beginPath();
+  ctx.moveTo(14, 0); ctx.lineTo(-9, 9); ctx.lineTo(-4, 0); ctx.lineTo(-9, -9); ctx.closePath();
+  ctx.fillStyle = "#27d3f5"; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = "#e0fbff"; ctx.stroke();
+  ctx.restore();
+
+  // 比例尺
+  ctx.fillStyle = "rgba(180,210,240,.75)"; ctx.font = "11px Consolas"; ctx.textAlign = "left";
+  const mPerPx = S.mapMeta.resolution / p.sx;
+  const barPx = 2.0 / mPerPx;
+  const bx = 14, by = cv.height - 16;
+  ctx.fillRect(bx, by, barPx, 3);
+  ctx.fillRect(bx, by - 4, 2, 11); ctx.fillRect(bx + barPx - 2, by - 4, 2, 11);
+  ctx.fillText("2 m", bx + barPx + 8, by + 3);
+
+  // 地图信息
+  $("mapSub").textContent = "分辨率 " + S.mapMeta.resolution + " m/px · " + S.mapMeta.width + "×" + S.mapMeta.height;
+  $("mapInfo").textContent = "X " + rb.x.toFixed(2) + "  Y " + rb.y.toFixed(2) + "  YAW " + (rb.yaw * 180 / Math.PI).toFixed(0) + "°";
+}
+drawMap();
+
+/* ==================== 数据表轮询 ==================== */
+const fmtTime = s => s ? s.slice(11, 19) : "--";
+const esc = s => String(s === null || s === undefined ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function pollRecords(){
+  try{
+    const r = await fetch(API + "/api/records?limit=40"); const j = await r.json();
+    const items = j.items || [];
+    $("recSub").textContent = items.length + " 条";
+    const tb = $("recBody");
+    if(!items.length){ tb.innerHTML = '<tr><td colspan="6" class="empty">暂无巡检记录</td></tr>'; }
+    else{
+      tb.innerHTML = items.map(it=>{
+        const cls = it.status === "normal" ? "ok" : (it.status === "alarm" ? "bad" : "err");
+        const txt = it.status === "normal" ? "正常" : (it.status === "alarm" ? "异常" : "失败");
+        return `<tr><td>${fmtTime(it.ts)}</td><td>${esc(it.point_id)} ${esc(it.point_name)}</td>
+          <td>${esc(it.item_name)}</td><td style="font-weight:700;color:#9fd8ff">${esc(it.value_text)} ${esc(it.unit||"")}</td>
+          <td><span class="tag ${cls}">${txt}</span></td><td title="${esc(it.detail)}">${esc(it.detail).slice(0,28)}</td></tr>`;
+      }).join("");
+    }
+  }catch(e){}
+  setTimeout(pollRecords, 1500);
+}
+pollRecords();
+
+let resolving = false;
+async function pollWorkorders(){
+  if(resolving){ setTimeout(pollWorkorders, 1500); return; }
+  try{
+    const r = await fetch(API + "/api/workorders?limit=30"); const j = await r.json();
+    const items = j.items || [];
+    $("woSub").textContent = items.length + " 条";
+    const tb = $("woBody");
+    if(!items.length){ tb.innerHTML = '<tr><td colspan="6" class="empty">暂无告警</td></tr>'; }
+    else{
+      tb.innerHTML = items.map(w=>{
+        const st = w.status === "done" ? '<span class="tag done">已闭环</span>' : '<span class="tag pending">待处置</span>';
+        const pr = w.priority === "紧急" ? '<span class="tag high">紧急</span>' : '<span class="tag normal">一般</span>';
+        const btn = w.status === "done" ? "" : `<button class="btn sm" onclick="resolveWO(${w.id})">处置</button>`;
+        return `<tr><td style="font-family:Consolas;color:#9fd8ff">${esc(w.no)}</td>
+          <td>${esc(w.point_id)} ${esc(w.point_name)}</td><td title="${esc(w.detail)}">${esc(w.title).slice(0,30)}</td>
+          <td>${pr}</td><td>${st}</td><td>${btn}</td></tr>`;
+      }).join("");
+    }
+  }catch(e){}
+  setTimeout(pollWorkorders, 2000);
+}
+pollWorkorders();
+
+async function resolveWO(id){
+  resolving = true;
+  try{
+    await fetch(API + "/api/workorders/" + id + "/resolve", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({handler:"值班员", remark:"已现场复核并处置"})
+    });
+  }catch(e){}
+  resolving = false;
+  pollWorkorders();
+  pollEvents();
+}
+
+async function pollEvents(){
+  try{
+    const r = await fetch(API + "/api/events?limit=18"); const j = await r.json();
+    const items = (j.items || []);
+    const ul = $("events");
+    const ev = (S.state.mission || {}).event;
+    let html = "";
+    if(ev) html += `<li style="color:#7fe7ff"><time>实时</time>${esc(ev)}</li>`;
+    html += items.map(e=>`<li><time>${fmtTime(e.ts)}</time>${esc(e.event)}</li>`).join("");
+    ul.innerHTML = html || '<li style="color:#44597a">暂无事件</li>';
+  }catch(e){}
+  setTimeout(pollEvents, 2500);
+}
+pollEvents();
+
+/* ==================== 控制按钮 ==================== */
+$("btnStart").onclick = async ()=>{
+  $("btnStart").disabled = true;
+  await fetch(API + "/api/mission/start", {method:"POST"});
+};
+$("btnStop").onclick = async ()=>{
+  $("btnStop").disabled = true;
+  await fetch(API + "/api/mission/stop", {method:"POST"});
+};
+
+/* ==================== 视频流（MJPEG） ==================== */
+function attachStream(id, url){
+  const el = $(id);
+  let last = Date.now();
+  el.onload = ()=>{ last = Date.now(); };
+  el.onerror = ()=>{ setTimeout(()=>{ el.src = url + "?r=" + Date.now(); }, 2000); };
+  el.src = url;
+  setInterval(()=>{
+    if(Date.now() - last > 12000){ el.src = url + "?r=" + Date.now(); last = Date.now(); }
+  }, 4000);
+}
+setInterval(()=>{
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  const el = $("camOsd");
+  if(el) el.textContent = "CAM-01 " + d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}, 1000);const _rl = document.getElementById("reportLink"); if(_rl) _rl.href = API + "/report";
+attachStream("camImg", API + "/api/stream/camera");
+attachStream("therImg", API + "/api/stream/thermal");
+</script>
+</body>
+</html>

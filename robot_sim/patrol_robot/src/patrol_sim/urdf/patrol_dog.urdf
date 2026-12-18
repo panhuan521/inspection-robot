@@ -1,0 +1,220 @@
+<?xml version="1.0"?>
+<!-- 巡检机器人 Patrol-Dog 四足巡检机器人（仿真模型）
+     base_link 位于机身几何中心，离地 0.40 m（spawn z = 0.40）。
+     行走机构：两轮差速（隐藏驱动轮）+ 前后万向支撑，腿部为外观件。 -->
+<robot name="patrol_dog">
+
+  <material name="body_dark"><color rgba="0.11 0.13 0.16 1.0"/></material>
+  <material name="body_gray"><color rgba="0.25 0.28 0.32 1.0"/></material>
+  <material name="accent_blue"><color rgba="0.10 0.45 0.85 1.0"/></material>
+  <material name="lens_dark"><color rgba="0.05 0.10 0.25 1.0"/></material>
+
+  <!-- ============================== 机身 ============================== -->
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="9.0"/>
+      <inertia ixx="0.10" ixy="0" ixz="0" iyy="0.18" iyz="0" izz="0.22"/>
+    </inertial>
+    <visual name="body_main">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.60 0.26 0.16"/></geometry>
+      <material name="body_dark"/>
+    </visual>
+    <visual name="body_top">
+      <origin xyz="0 0 0.092" rpy="0 0 0"/>
+      <geometry><box size="0.46 0.20 0.025"/></geometry>
+      <material name="accent_blue"/>
+    </visual>
+    <visual name="body_side_l">
+      <origin xyz="0 0.132 0.0" rpy="0 0 0"/>
+      <geometry><box size="0.34 0.012 0.05"/></geometry>
+      <material name="body_gray"/>
+    </visual>
+    <visual name="body_side_r">
+      <origin xyz="0 -0.132 0.0" rpy="0 0 0"/>
+      <geometry><box size="0.34 0.012 0.05"/></geometry>
+      <material name="body_gray"/>
+    </visual>
+    <collision name="body_col">
+      <origin xyz="0 0 -0.075" rpy="0 0 0"/>
+      <geometry><box size="0.50 0.24 0.10"/></geometry>
+    </collision>
+  </link>
+
+  <!-- ============================== 四足（外观件） ============================== -->
+  <link name="leg_fl">
+    <inertial><origin xyz="0 0 -0.2"/><mass value="0.3"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/></inertial>
+    <visual name="hip"><origin xyz="0.22 0.135 -0.085" rpy="1.5708 0 0"/><geometry><cylinder radius="0.045" length="0.05"/></geometry><material name="body_gray"/></visual>
+    <visual name="upper"><origin xyz="0.22 0.142 -0.19" rpy="0 0 0"/><geometry><box size="0.05 0.045 0.22"/></geometry><material name="body_dark"/></visual>
+    <visual name="lower"><origin xyz="0.225 0.142 -0.335" rpy="0 0 0"/><geometry><box size="0.035 0.035 0.13"/></geometry><material name="body_gray"/></visual>
+    <visual name="foot"><origin xyz="0.225 0.142 -0.385" rpy="0 0 0"/><geometry><sphere radius="0.032"/></geometry><material name="body_dark"/></visual>
+  </link>
+  <joint name="leg_fl_joint" type="fixed"><parent link="base_link"/><child link="leg_fl"/></joint>
+
+  <link name="leg_fr">
+    <inertial><origin xyz="0 0 -0.2"/><mass value="0.3"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/></inertial>
+    <visual name="hip"><origin xyz="0.22 -0.135 -0.085" rpy="1.5708 0 0"/><geometry><cylinder radius="0.045" length="0.05"/></geometry><material name="body_gray"/></visual>
+    <visual name="upper"><origin xyz="0.22 -0.142 -0.19" rpy="0 0 0"/><geometry><box size="0.05 0.045 0.22"/></geometry><material name="body_dark"/></visual>
+    <visual name="lower"><origin xyz="0.225 -0.142 -0.335" rpy="0 0 0"/><geometry><box size="0.035 0.035 0.13"/></geometry><material name="body_gray"/></visual>
+    <visual name="foot"><origin xyz="0.225 -0.142 -0.385" rpy="0 0 0"/><geometry><sphere radius="0.032"/></geometry><material name="body_dark"/></visual>
+  </link>
+  <joint name="leg_fr_joint" type="fixed"><parent link="base_link"/><child link="leg_fr"/></joint>
+
+  <link name="leg_rl">
+    <inertial><origin xyz="0 0 -0.2"/><mass value="0.3"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/></inertial>
+    <visual name="hip"><origin xyz="-0.22 0.135 -0.085" rpy="1.5708 0 0"/><geometry><cylinder radius="0.045" length="0.05"/></geometry><material name="body_gray"/></visual>
+    <visual name="upper"><origin xyz="-0.22 0.142 -0.19" rpy="0 0 0"/><geometry><box size="0.05 0.045 0.22"/></geometry><material name="body_dark"/></visual>
+    <visual name="lower"><origin xyz="-0.225 0.142 -0.335" rpy="0 0 0"/><geometry><box size="0.035 0.035 0.13"/></geometry><material name="body_gray"/></visual>
+    <visual name="foot"><origin xyz="-0.225 0.142 -0.385" rpy="0 0 0"/><geometry><sphere radius="0.032"/></geometry><material name="body_dark"/></visual>
+  </link>
+  <joint name="leg_rl_joint" type="fixed"><parent link="base_link"/><child link="leg_rl"/></joint>
+
+  <link name="leg_rr">
+    <inertial><origin xyz="0 0 -0.2"/><mass value="0.3"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/></inertial>
+    <visual name="hip"><origin xyz="-0.22 -0.135 -0.085" rpy="1.5708 0 0"/><geometry><cylinder radius="0.045" length="0.05"/></geometry><material name="body_gray"/></visual>
+    <visual name="upper"><origin xyz="-0.22 -0.142 -0.19" rpy="0 0 0"/><geometry><box size="0.05 0.045 0.22"/></geometry><material name="body_dark"/></visual>
+    <visual name="lower"><origin xyz="-0.225 -0.142 -0.335" rpy="0 0 0"/><geometry><box size="0.035 0.035 0.13"/></geometry><material name="body_gray"/></visual>
+    <visual name="foot"><origin xyz="-0.225 -0.142 -0.385" rpy="0 0 0"/><geometry><sphere radius="0.032"/></geometry><material name="body_dark"/></visual>
+  </link>
+  <joint name="leg_rr_joint" type="fixed"><parent link="base_link"/><child link="leg_rr"/></joint>
+
+  <!-- ============================== 头部 / 云台相机 ============================== -->
+  <link name="head_link">
+    <inertial><origin xyz="0 0 0"/><mass value="0.5"/><inertia ixx="0.002" ixy="0" ixz="0" iyy="0.002" iyz="0" izz="0.002"/></inertial>
+    <visual name="head_box">
+      <origin xyz="0 0 0.005" rpy="0 0 0"/>
+      <geometry><box size="0.16 0.20 0.12"/></geometry>
+      <material name="body_dark"/>
+    </visual>
+    <visual name="eye_l">
+      <origin xyz="0.085 0.06 0.02" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.024" length="0.012"/></geometry>
+      <material name="lens_dark"/>
+    </visual>
+    <visual name="eye_r">
+      <origin xyz="0.085 -0.06 0.02" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.024" length="0.012"/></geometry>
+      <material name="lens_dark"/>
+    </visual>
+  </link>
+  <joint name="head_joint" type="fixed"><parent link="base_link"/><child link="head_link"/></joint>
+
+  <link name="camera_link">
+    <inertial><origin xyz="0 0 0"/><mass value="0.1"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/></inertial>
+    <visual name="cam_body">
+      <origin xyz="-0.05 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.05 0.08 0.06"/></geometry>
+      <material name="body_gray"/>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed"><parent link="base_link"/><child link="camera_link"/><origin xyz="0.41 0 0.20" rpy="0 0 0"/></joint>
+
+  <link name="thermal_link">
+    <inertial><origin xyz="0 0 0"/><mass value="0.1"/><inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/></inertial>
+    <visual name="thermal_body">
+      <origin xyz="-0.05 0.02 0" rpy="0 0 0"/>
+      <geometry><box size="0.05 0.06 0.05"/></geometry>
+      <material name="body_dark"/>
+    </visual>
+  </link>
+  <joint name="thermal_joint" type="fixed"><parent link="base_link"/><child link="thermal_link"/><origin xyz="0.41 0 0.20" rpy="0 0 0"/></joint>
+
+  <link name="lidar_link">
+    <inertial><origin xyz="0 0 0"/><mass value="0.2"/><inertia ixx="0.0005" ixy="0" ixz="0" iyy="0.0005" iyz="0" izz="0.0005"/></inertial>
+    <visual name="lidar_housing">
+      <origin xyz="0 0 -0.045" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.042" length="0.05"/></geometry>
+      <material name="body_gray"/>
+    </visual>
+    <visual name="lidar_band">
+      <origin xyz="0 0 -0.025" rpy="0 0 0"/>
+      <geometry><cylinder radius="0.046" length="0.016"/></geometry>
+      <material name="accent_blue"/>
+    </visual>
+  </link>
+  <joint name="lidar_joint" type="fixed"><parent link="base_link"/><child link="lidar_link"/><origin xyz="0 0 0.29" rpy="0 0 0"/></joint>
+
+  <!-- ============================== 驱动轮（隐藏） ============================== -->
+  <link name="wheel_left">
+    <inertial><origin xyz="0 0 0"/><mass value="1.0"/><inertia ixx="0.005" ixy="0" ixz="0" iyy="0.005" iyz="0" izz="0.008"/></inertial>
+    <collision name="wheel_left_col">
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.085" length="0.05"/></geometry>
+    </collision>
+  </link>
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="wheel_left"/>
+    <origin xyz="0 0.18 -0.315" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <link name="wheel_right">
+    <inertial><origin xyz="0 0 0"/><mass value="1.0"/><inertia ixx="0.005" ixy="0" ixz="0" iyy="0.005" iyz="0" izz="0.008"/></inertial>
+    <collision name="wheel_right_col">
+      <origin xyz="0 0 0" rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.085" length="0.05"/></geometry>
+    </collision>
+  </link>
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="base_link"/><child link="wheel_right"/>
+    <origin xyz="0 -0.18 -0.315" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- 前后万向支撑（低摩擦） -->
+  <link name="caster_front">
+    <inertial><origin xyz="0 0 0"/><mass value="0.2"/><inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0002" iyz="0" izz="0.0002"/></inertial>
+    <collision name="caster_front_col">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><sphere radius="0.03"/></geometry>
+    </collision>
+  </link>
+  <joint name="caster_front_joint" type="fixed">
+    <parent link="base_link"/><child link="caster_front"/>
+    <origin xyz="0.24 0 -0.37" rpy="0 0 0"/>
+  </joint>
+
+  <link name="caster_back">
+    <inertial><origin xyz="0 0 0"/><mass value="0.2"/><inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0002" iyz="0" izz="0.0002"/></inertial>
+    <collision name="caster_back_col">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><sphere radius="0.03"/></geometry>
+    </collision>
+  </link>
+  <joint name="caster_back_joint" type="fixed">
+    <parent link="base_link"/><child link="caster_back"/>
+    <origin xyz="-0.24 0 -0.37" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ============================== Gazebo 插件与传感器 ============================== -->
+  <gazebo reference="wheel_left"><mu1>1.2</mu1><mu2>1.2</mu2></gazebo>
+  <gazebo reference="wheel_right"><mu1>1.2</mu1><mu2>1.2</mu2></gazebo>
+  <gazebo reference="caster_front"><mu1>0.0</mu1><mu2>0.0</mu2></gazebo>
+  <gazebo reference="caster_back"><mu1>0.0</mu1><mu2>0.0</mu2></gazebo>
+
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>0.36</wheel_separation>
+      <wheel_radius>0.085</wheel_radius>
+      <max_linear_acceleration>1.2</max_linear_acceleration>
+      <min_linear_acceleration>-1.2</min_linear_acceleration>
+      <max_angular_acceleration>2.5</max_angular_acceleration>
+      <min_angular_acceleration>-2.5</min_angular_acceleration>
+      <max_linear_velocity>0.8</max_linear_velocity>
+      <min_linear_velocity>-0.8</min_linear_velocity>
+      <max_angular_velocity>1.8</max_angular_velocity>
+      <min_angular_velocity>-1.8</min_angular_velocity>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+    </plugin>
+  </gazebo>
+
+  <!-- 相机画面由 patrol_sim/virtual_camera_node 基于场景几何渲染发布到 /camera/image_raw -->
+
+  </robot>

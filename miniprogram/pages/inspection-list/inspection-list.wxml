@@ -1,0 +1,61 @@
+<!-- 风险巡检：任务/记录 -->
+<view class="page">
+  <view class="tabs">
+    <view class="tab {{activeTab === item.value ? 'tab-active' : ''}}"
+          wx:for="{{tabs}}" wx:key="value" data-value="{{item.value}}" bindtap="onTabTap">
+      {{item.label}}
+    </view>
+  </view>
+
+  <!-- 巡检任务 -->
+  <block wx:if="{{activeTab === 'task'}}">
+    <view class="list" wx:if="{{tasks.length > 0}}">
+      <view class="card task-card" wx:for="{{tasks}}" wx:key="id">
+        <view class="task-head">
+          <view class="task-title">{{item.title}}</view>
+          <text class="tag {{item.status === '待巡检' ? 'tag-orange' : (item.status === '已巡检' ? 'tag-green' : 'tag-gray')}}">{{item.status}}</text>
+        </view>
+        <view class="task-meta">编号：{{item.task_no}}</view>
+        <view class="task-meta" wx:if="{{item.risk_point}}">风险地点：{{item.risk_point.name}}</view>
+        <view class="task-meta">负责人：{{item.assignee.real_name || item.assignee.username || '-'}}</view>
+        <view class="task-meta">计划时间：{{item.planTime || '-'}}</view>
+        <view class="task-meta" wx:if="{{item.deadline}}">截止时间：{{item.deadline}}</view>
+        <button class="btn-ghost scan-btn" wx:if="{{item.status === '待巡检'}}"
+                data-id="{{item.id}}" bindtap="goScan">去打卡</button>
+      </view>
+      <view class="empty" wx:if="{{!taskHasMore}}">没有更多了</view>
+    </view>
+    <view class="empty" wx:else>暂无巡检任务</view>
+  </block>
+
+  <!-- 巡检记录 -->
+  <block wx:else>
+    <!-- 日期筛选 -->
+    <view class="filter-row">
+      <picker mode="date" value="{{startDate}}" bindchange="onStartDate">
+        <view class="date-box">{{startDate || '开始日期'}}</view>
+      </picker>
+      <text class="date-sep">至</text>
+      <picker mode="date" value="{{endDate}}" bindchange="onEndDate">
+        <view class="date-box">{{endDate || '结束日期'}}</view>
+      </picker>
+      <picker range="{{checkResults}}" bindchange="onResultFilter">
+        <view class="date-box result-box">{{checkResult || '全部结果'}}</view>
+      </picker>
+    </view>
+
+    <view class="list" wx:if="{{records.length > 0}}">
+      <view class="card record-card" wx:for="{{records}}" wx:key="id">
+        <view class="record-head">
+          <view class="record-rp">{{item.risk_point.name || '风险点'}}</view>
+          <text class="tag {{item.statusClass}}">{{item.check_result}}</text>
+        </view>
+        <view class="record-meta">巡检人：{{item.inspector.real_name || item.inspector.username}}</view>
+        <view class="record-meta">时间：{{item.time}}</view>
+        <view class="record-desc" wx:if="{{item.description}}">{{item.description}}</view>
+      </view>
+      <view class="empty" wx:if="{{!recordHasMore}}">没有更多了</view>
+    </view>
+    <view class="empty" wx:else>暂无巡检记录</view>
+  </block>
+</view>

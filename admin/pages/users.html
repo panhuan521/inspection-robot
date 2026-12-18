@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="../css/admin.css">
+<style>body { padding: 0; } .tabs { margin-top: 20px; }</style>
+</head>
+<body>
+<div class="tabs">
+  <div class="tab active" data-tab="users">用户管理</div>
+  <div class="tab" data-tab="depts">部门管理</div>
+  <div class="tab" data-tab="roles">角色权限</div>
+</div>
+
+<!-- ========== 用户 ========== -->
+<div id="tab-users">
+  <div class="card">
+    <div class="card-header">
+      <span>用户账号（账号由系统管理员统一创建，无自助注册）</span>
+      <button class="btn btn-primary btn-sm" id="addUserBtn">+ 新增用户</button>
+    </div>
+    <div class="card-body">
+      <div class="toolbar">
+        <input type="text" id="uKeyword" placeholder="搜索账号/姓名/手机号" style="min-width:180px">
+        <select id="uDept"><option value="">全部部门</option></select>
+        <select id="uRole"><option value="">全部角色</option></select>
+        <button class="btn btn-primary" id="uSearch">查询</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            <th>ID</th><th>账号</th><th>姓名</th><th>手机号</th><th>部门</th><th>角色</th><th>状态</th><th>最后登录</th><th>操作</th>
+          </tr></thead>
+          <tbody id="uTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="uPager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 部门 ========== -->
+<div id="tab-depts" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <span>部门管理</span>
+      <button class="btn btn-primary btn-sm" id="addDeptBtn">+ 新增部门</button>
+    </div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>ID</th><th>部门名称</th><th>负责人</th><th>电话</th><th>备注</th><th>操作</th></tr></thead>
+          <tbody id="dTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 角色 ========== -->
+<div id="tab-roles" style="display:none">
+  <div class="card">
+    <div class="card-header"><span>角色权限</span></div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>ID</th><th>角色编码</th><th>角色名称</th><th>说明</th></tr></thead>
+          <tbody id="rTbody"></tbody>
+        </table>
+      </div>
+      <p style="color:#9ca3af;font-size:12px;margin-top:12px">说明：admin 系统管理员（全部权限）；manager 安全管理员（隐患审核/分配/验收、风险点与巡检管理、AI管理）；worker 员工（隐患上报、巡检打卡）。</p>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let uPage = 1, uPageSize = 10;
+let departments = [], roles = [];
+
+document.querySelectorAll('.tabs .tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tabs .tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  ['users', 'depts', 'roles'].forEach(k => $('tab-' + k).style.display = t.dataset.tab === k ? '' : 'none');
+});
+
+/* ---------- 用户列表 ---------- */
+async function loadUsers() {
+  try {
+    const data = await Api.get('/users', {
+      page: uPage, page_size: uPageSize,
+      keyword: $('uKeyword').value.trim(),
+      department_id: $('uDept').value || undefined,
+      role_id: $('uRole').value || undefined,
+    });
+    $('uTbody').innerHTML = data.items.map(u => `<tr>
+      <td>${u.id}</td>
+      <td><b>${esc(u.username)}</b>${u.openid ? ' <span class="badge badge-cyan">微信</span>' : ''}</td>
+      <td>${esc(u.real_name || '-')}</td>
+      <td>${esc(u.mobile || '-')}</td>
+      <td>${esc(u.department ? u.department.name : '-')}</td>
+      <td>${u.role ? badge(u.role.name, u.role.code === 'admin' ? 'red' : u.role.code === 'manager' ? 'blue' : 'gray') : '-'}</td>
+      <td>${u.status === 1 ? '<span class="badge badge-green">启用</span>' : '<span class="badge badge-red">禁用</span>'}</td>
+      <td>${fmtTime(u.last_login_at)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-link" onclick="editUser(${u.id})">编辑</button>
+        ${Auth.role() === 'admin' ? `
+          <button class="btn-link" onclick="toggleUser(${u.id}, ${u.status === 1 ? 0 : 1})">${u.status === 1 ? '禁用' : '启用'}</button>
+          <button class="btn-link danger" onclick="delUser(${u.id}, '${esc(u.username)}')">删除</button>` : ''}
+      </td>
+    </tr>`).join('') || '<tr><td colspan="9" class="empty-tip">暂无数据</td></tr>';
+    renderPager($('uPager'), { total: data.total, page: uPage, pageSize: uPageSize, onChange: p => { uPage = p; loadUsers(); } });
+  } catch (e) { errToast(e); }
+}
+
+function deptOptions(sel) {
+  return departments.map(d => `<option value="${d.id}" ${sel === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
+}
+function roleOptions(sel) {
+  return roles.map(r => `<option value="${r.id}" ${sel === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+}
+
+function userForm(u) {
+  const overlay = openModal(`
+    <div class="form-grid">
+      <div><label>账号 *</label><input id="fUsername" value="${u ? esc(u.username) : ''}" ${u ? 'disabled' : ''} placeholder="字母/数字/下划线"></div>
+      <div><label>密码 ${u ? '(留空不修改)' : '*'}</label><input id="fPassword" type="password" ${u ? '' : 'required'} placeholder="至少6位"></div>
+      <div><label>姓名</label><input id="fName" value="${u ? esc(u.real_name || '') : ''}"></div>
+      <div><label>手机号</label><input id="fMobile" value="${u ? esc(u.mobile || '') : ''}"></div>
+      <div><label>部门</label><select id="fDept"><option value="">未分配</option>${deptOptions(u ? u.department_id : null)}</select></div>
+      <div><label>角色</label><select id="fRole"><option value="">未分配</option>${roleOptions(u ? u.role_id : null)}</select></div>
+    </div>`);
+  overlay.querySelector('.modal-header span').textContent = u ? '编辑用户' : '新增用户';
+  overlay.querySelector('.modal-footer').innerHTML =
+    '<button class="btn">取消</button><button class="btn btn-primary" id="saveUser">保存</button>';
+  overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+  overlay.querySelector('#saveUser').onclick = async () => {
+    const body = {
+      real_name: $('fName').value.trim() || null,
+      mobile: $('fMobile').value.trim() || null,
+      department_id: Number($('fDept').value) || null,
+      role_id: Number($('fRole').value) || null,
+    };
+    try {
+      if (u) await Api.put('/users/' + u.id, body);
+      else {
+        const username = $('fUsername').value.trim();
+        const password = $('fPassword').value;
+        if (!username || !password) return toast('请填写账号和密码', 'error');
+        await Api.post('/users', { username, password, ...body });
+      }
+      overlay.remove(); toast('保存成功'); loadUsers();
+    } catch (e) { errToast(e); }
+  };
+}
+async function editUser(id) {
+  try {
+    const data = await Api.get('/users', { page_size: 100, keyword: '' });
+    const u = data.items.find(x => x.id === id);
+    if (u) userForm(u);
+  } catch (e) { errToast(e); }
+}
+function toggleUser(id, status) {
+  Api.put(`/users/${id}/status?status=${status}`).then(() => { toast('操作成功'); loadUsers(); }).catch(errToast);
+}
+function delUser(id, username) {
+  confirmBox(`确定删除用户「${username}」吗？`).then(ok => {
+    if (!ok) return;
+    Api.del('/users/' + id).then(() => { toast('删除成功'); loadUsers(); }).catch(errToast);
+  });
+}
+
+/* ---------- 部门 ---------- */
+async function loadDepts() {
+  try {
+    const list = await Api.get('/departments');
+    $('dTbody').innerHTML = list.map(d => `<tr>
+      <td>${d.id}</td>
+      <td><b>${esc(d.name)}</b></td>
+      <td>${esc(d.leader || '-')}</td>
+      <td>${esc(d.phone || '-')}</td>
+      <td>${esc(d.remark || '-')}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-link" onclick="editDept(${JSON.stringify(d).replace(/"/g, '&quot;')})">编辑</button>
+        <button class="btn-link danger" onclick="delDept(${d.id}, '${esc(d.name)}')">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="6" class="empty-tip">暂无数据</td></tr>';
+  } catch (e) { errToast(e); }
+}
+
+function deptForm(d) {
+  const overlay = openModal(`
+    <div class="form-grid">
+      <div class="full"><label>部门名称 *</label><input id="dName" value="${d ? esc(d.name) : ''}"></div>
+      <div><label>负责人</label><input id="dLeader" value="${d ? esc(d.leader || '') : ''}"></div>
+      <div><label>电话</label><input id="dPhone" value="${d ? esc(d.phone || '') : ''}"></div>
+      <div class="full"><label>备注</label><input id="dRemark" value="${d ? esc(d.remark || '') : ''}"></div>
+    </div>`);
+  overlay.querySelector('.modal-header span').textContent = d ? '编辑部门' : '新增部门';
+  overlay.querySelector('.modal-footer').innerHTML =
+    '<button class="btn">取消</button><button class="btn btn-primary" id="saveDept">保存</button>';
+  overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+  overlay.querySelector('#saveDept').onclick = async () => {
+    const body = {
+      name: $('dName').value.trim(),
+      leader: $('dLeader').value.trim() || null,
+      phone: $('dPhone').value.trim() || null,
+      remark: $('dRemark').value.trim() || null,
+    };
+    if (!body.name) return toast('请填写部门名称', 'error');
+    try {
+      if (d) await Api.put('/departments/' + d.id, body);
+      else await Api.post('/departments', body);
+      overlay.remove(); toast('保存成功'); loadDepts(); initFilters();
+    } catch (e) { errToast(e); }
+  };
+}
+function editDept(jsonStr) { deptForm(JSON.parse(jsonStr.replace(/&quot;/g, '"'))); }
+function delDept(id, name) {
+  confirmBox(`确定删除部门「${name}」吗？`).then(ok => {
+    if (!ok) return;
+    Api.del('/departments/' + id).then(() => { toast('删除成功'); loadDepts(); initFilters(); }).catch(errToast);
+  });
+}
+
+/* ---------- 角色 ---------- */
+async function loadRoles() {
+  try {
+    const list = await Api.get('/roles');
+    $('rTbody').innerHTML = list.map(r => `<tr>
+      <td>${r.id}</td><td><b>${esc(r.code)}</b></td><td>${esc(r.name)}</td><td>${esc(r.description || '-')}</td>
+    </tr>`).join('');
+  } catch (e) { errToast(e); }
+}
+
+/* ---------- 筛选下拉初始化 ---------- */
+async function initFilters() {
+  try {
+    departments = await Api.get('/departments');
+    roles = await Api.get('/roles');
+    $('uDept').innerHTML = '<option value="">全部部门</option>' + departments.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+    $('uRole').innerHTML = '<option value="">全部角色</option>' + roles.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  } catch (e) { errToast(e); }
+}
+
+$('uSearch').onclick = () => { uPage = 1; loadUsers(); };
+$('addUserBtn').onclick = () => userForm(null);
+$('addDeptBtn').onclick = () => deptForm(null);
+
+initFilters().then(() => { loadUsers(); loadDepts(); loadRoles(); });
+</script>
+</body>
+</html>

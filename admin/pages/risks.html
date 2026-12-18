@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="../css/admin.css">
+<style>body { padding: 0; } .tabs { margin-top: 20px; }</style>
+</head>
+<body>
+<div class="tabs">
+  <div class="tab active" data-tab="points">风险点管理</div>
+  <div class="tab" data-tab="sources">危险源管理</div>
+</div>
+
+<!-- ========== 风险点 ========== -->
+<div id="tab-points">
+  <div class="card">
+    <div class="card-header">
+      <span>风险点列表</span>
+      <button class="btn btn-primary btn-sm" id="addRpBtn">+ 新增风险点</button>
+    </div>
+    <div class="card-body">
+      <div class="toolbar">
+        <input type="text" id="rpKeyword" placeholder="搜索名称/编码/位置" style="min-width:180px">
+        <select id="rpLevel">
+          <option value="">全部等级</option><option>红</option><option>橙</option><option>黄</option><option>蓝</option>
+        </select>
+        <button class="btn btn-primary" id="rpSearch">查询</button>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            <th>编码</th><th>名称</th><th>位置</th><th>分类</th><th>等级</th>
+            <th>负责人</th><th>危险源</th><th>二维码</th><th>操作</th>
+          </tr></thead>
+          <tbody id="rpTbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="rpPager"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 危险源 ========== -->
+<div id="tab-sources" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <span>危险源列表</span>
+      <button class="btn btn-primary btn-sm" id="addDsBtn">+ 新增危险源</button>
+    </div>
+    <div class="card-body">
+      <div class="toolbar">
+        <select id="dsRiskPoint" style="min-width:200px"><option value="">全部风险点</option></select>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            <th>ID</th><th>所属风险点</th><th>名称</th><th>类型</th><th>等级</th><th>描述</th><th>管控措施</th><th>操作</th>
+          </tr></thead>
+          <tbody id="dsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/common.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let rpPage = 1, rpPageSize = 10;
+let allRiskPoints = [];
+
+/* ---------- Tab 切换 ---------- */
+document.querySelectorAll('.tabs .tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tabs .tab').forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  $('tab-points').style.display = t.dataset.tab === 'points' ? '' : 'none';
+  $('tab-sources').style.display = t.dataset.tab === 'sources' ? '' : 'none';
+  if (t.dataset.tab === 'sources') loadSources();
+});
+
+/* ---------- 风险点列表 ---------- */
+async function loadRiskPoints() {
+  try {
+    const data = await Api.get('/risk-points', {
+      page: rpPage, page_size: rpPageSize,
+      keyword: $('rpKeyword').value.trim(), risk_level: $('rpLevel').value,
+    });
+    $('rpTbody').innerHTML = data.items.map(r => `<tr>
+      <td>${esc(r.code)}</td>
+      <td><b>${esc(r.name)}</b></td>
+      <td>${esc(r.location || '-')}</td>
+      <td>${esc(r.category || '-')}</td>
+      <td>${badge(r.risk_level)}</td>
+      <td>${esc(r.manager || '-')}</td>
+      <td>${(r.danger_sources || []).length} 个</td>
+      <td><button class="btn-link" onclick="showQr(${r.id}, '${esc(r.name)}')">查看/下载</button></td>
+      <td style="white-space:nowrap">
+        <button class="btn-link" onclick="editRp(${r.id})">编辑</button>
+        <button class="btn-link" onclick="showDetail(${r.id})">详情</button>
+        <button class="btn-link danger" onclick="delRp(${r.id}, '${esc(r.name)}')">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="9" class="empty-tip">暂无数据</td></tr>';
+    renderPager($('rpPager'), { total: data.total, page: rpPage, pageSize: rpPageSize, onChange: p => { rpPage = p; loadRiskPoints(); } });
+  } catch (e) { errToast(e); }
+}
+
+/* ---------- 风险点表单(新增/编辑) ---------- */
+function rpForm(rp) {
+  const overlay = openModal(`
+    <div class="form-grid">
+      <div><label>编码 *</label><input id="fCode" value="${rp ? esc(rp.code) : ''}" placeholder="如 FX-001"></div>
+      <div><label>名称 *</label><input id="fName" value="${rp ? esc(rp.name) : ''}" placeholder="如 一号车间"></div>
+      <div><label>位置</label><input id="fLocation" value="${rp ? esc(rp.location || '') : ''}"></div>
+      <div><label>分类</label><input id="fCategory" value="${rp ? esc(rp.category || '') : ''}" placeholder="如 生产车间"></div>
+      <div>
+        <label>风险等级</label>
+        <select id="fLevel">
+          ${['红', '橙', '黄', '蓝'].map(l => `<option ${rp && rp.risk_level === l ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <div><label>负责人</label><input id="fManager" value="${rp ? esc(rp.manager || '') : ''}"></div>
+      <div class="full"><label>描述</label><textarea id="fDesc">${rp ? esc(rp.description || '') : ''}</textarea></div>
+    </div>`);
+  overlay.querySelector('.modal-header span').textContent = rp ? '编辑风险点' : '新增风险点';
+  overlay.querySelector('.modal-footer').innerHTML =
+    '<button class="btn">取消</button><button class="btn btn-primary" id="saveRp">保存</button>';
+  overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+  overlay.querySelector('#saveRp').onclick = async () => {
+    const body = {
+      code: $('fCode').value.trim(), name: $('fName').value.trim(),
+      location: $('fLocation').value.trim() || null,
+      category: $('fCategory').value.trim() || null,
+      risk_level: $('fLevel').value,
+      manager: $('fManager').value.trim() || null,
+      description: $('fDesc').value.trim() || null,
+    };
+    if (!body.code || !body.name) return toast('请填写编码和名称', 'error');
+    try {
+      if (rp) await Api.put('/risk-points/' + rp.id, body);
+      else await Api.post('/risk-points', body);
+      overlay.remove(); toast('保存成功'); loadRiskPoints();
+    } catch (e) { errToast(e); }
+  };
+}
+function editRp(id) { loadRiskPoints().then(() => {
+  const rp = window.__rpCache ? window.__rpCache.find(x => x.id === id) : null;
+  rpForm(rp);
+}); }
+$('addRpBtn').onclick = () => rpForm(null);
+
+async function delRp(id, name) {
+  if (!(await confirmBox(`确定删除风险点「${name}」吗？`))) return;
+  try { await Api.del('/risk-points/' + id); toast('删除成功'); loadRiskPoints(); }
+  catch (e) { errToast(e); }
+}
+
+/* ---------- 详情(含历史隐患) ---------- */
+async function showDetail(id) {
+  try {
+    const rp = await Api.get('/risk-points/' + id);
+    const overlay = openModal(`
+      <div class="detail-list">
+        <div class="row"><div class="k">编码</div><div class="v">${esc(rp.code)}</div></div>
+        <div class="row"><div class="k">名称</div><div class="v">${esc(rp.name)}</div></div>
+        <div class="row"><div class="k">位置</div><div class="v">${esc(rp.location || '-')}</div></div>
+        <div class="row"><div class="k">分类</div><div class="v">${esc(rp.category || '-')}</div></div>
+        <div class="row"><div class="k">风险等级</div><div class="v">${badge(rp.risk_level)}</div></div>
+        <div class="row"><div class="k">负责人</div><div class="v">${esc(rp.manager || '-')}</div></div>
+        <div class="row"><div class="k">隐患统计</div><div class="v">历史 ${rp.hazard_count || 0} 条 / 待办 ${rp.pending_hazard_count || 0} 条</div></div>
+      </div>
+      <h4 style="margin:16px 0 8px;font-size:14px">历史隐患记录</h4>
+      <div class="table-wrap"><table class="table"><thead><tr><th>编号</th><th>标题</th><th>等级</th><th>状态</th><th>上报时间</th></tr></thead>
+      <tbody>${(rp.hazards || []).map(h => `<tr><td>${esc(h.hazard_no)}</td><td>${esc(h.title)}</td><td>${badge(h.risk_level)}</td><td>${badge(h.status)}</td><td>${fmtTime(h.report_time)}</td></tr>`).join('') || '<tr><td colspan="5" class="empty-tip">暂无隐患记录</td></tr>'}</tbody></table></div>`, 'lg');
+    overlay.querySelector('.modal-header span').textContent = '风险点详情';
+  } catch (e) { errToast(e); }
+}
+
+/* ---------- 二维码 ---------- */
+async function showQr(id, name) {
+  try {
+    const url = await Api.blob('/risk-points/' + id + '/qrcode');
+    const overlay = openModal(`
+      <div style="text-align:center;padding:10px 0">
+        <img src="${url}" style="width:220px;height:220px">
+        <p style="margin-top:12px;color:#6b7280">扫码即可完成现场巡检打卡</p>
+      </div>`);
+    overlay.querySelector('.modal-header span').textContent = '风险点二维码 - ' + name;
+    overlay.querySelector('.modal-footer').innerHTML =
+      '<button class="btn">关闭</button><button class="btn btn-primary" id="qrDown">下载二维码</button>';
+    overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+    overlay.querySelector('#qrDown').onclick = () => {
+      const a = document.createElement('a');
+      a.href = url; a.download = '二维码_' + name + '.png'; a.click();
+    };
+  } catch (e) { errToast(e); }
+}
+
+/* ---------- 危险源 ---------- */
+async function loadSources() {
+  try {
+    const list = await Api.get('/danger-sources', { risk_point_id: $('dsRiskPoint').value || undefined });
+    $('dsTbody').innerHTML = list.map(d => `<tr>
+      <td>${d.id}</td>
+      <td>${esc((allRiskPoints.find(r => r.id === d.risk_point_id) || {}).name || '风险点#' + d.risk_point_id)}</td>
+      <td><b>${esc(d.name)}</b></td>
+      <td>${esc(d.source_type || '-')}</td>
+      <td>${badge(d.risk_level)}</td>
+      <td>${esc(d.description || '-')}</td>
+      <td>${esc(d.control_measures || '-')}</td>
+      <td style="white-space:nowrap">
+        <button class="btn-link" onclick="editDs(${JSON.stringify(d).replace(/"/g, '&quot;')})">编辑</button>
+        <button class="btn-link danger" onclick="delDs(${d.id}, '${esc(d.name)}')">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="8" class="empty-tip">暂无数据</td></tr>';
+  } catch (e) { errToast(e); }
+}
+
+function dsForm(ds) {
+  const overlay = openModal(`
+    <div class="form-grid">
+      <div>
+        <label>所属风险点 *</label>
+        <select id="dRiskPoint">${allRiskPoints.map(r => `<option value="${r.id}" ${ds && ds.risk_point_id === r.id ? 'selected' : ''}>${esc(r.name)}（${esc(r.code)}）</option>`).join('')}</select>
+      </div>
+      <div><label>危险源名称 *</label><input id="dName" value="${ds ? esc(ds.name) : ''}"></div>
+      <div><label>类型</label><input id="dType" value="${ds ? esc(ds.source_type || '') : ''}" placeholder="如 机械伤害"></div>
+      <div>
+        <label>风险等级</label>
+        <select id="dLevel">${['红', '橙', '黄', '蓝'].map(l => `<option ${ds && ds.risk_level === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      </div>
+      <div class="full"><label>描述</label><textarea id="dDesc">${ds ? esc(ds.description || '') : ''}</textarea></div>
+      <div class="full"><label>管控措施</label><textarea id="dMeasures">${ds ? esc(ds.control_measures || '') : ''}</textarea></div>
+    </div>`);
+  overlay.querySelector('.modal-header span').textContent = ds ? '编辑危险源' : '新增危险源';
+  overlay.querySelector('.modal-footer').innerHTML =
+    '<button class="btn">取消</button><button class="btn btn-primary" id="saveDs">保存</button>';
+  overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+  overlay.querySelector('#saveDs').onclick = async () => {
+    const body = {
+      risk_point_id: Number($('dRiskPoint').value),
+      name: $('dName').value.trim(),
+      source_type: $('dType').value.trim() || null,
+      risk_level: $('dLevel').value,
+      description: $('dDesc').value.trim() || null,
+      control_measures: $('dMeasures').value.trim() || null,
+    };
+    if (!body.name) return toast('请填写名称', 'error');
+    try {
+      if (ds) await Api.put('/danger-sources/' + ds.id, body);
+      else await Api.post('/danger-sources', body);
+      overlay.remove(); toast('保存成功'); loadSources();
+    } catch (e) { errToast(e); }
+  };
+}
+function editDs(jsonStr) {
+  const obj = JSON.parse(jsonStr.replace(/&quot;/g, '"'));
+  dsForm(obj);
+}
+function delDs(id, name) {
+  confirmBox(`确定删除危险源「${name}」吗？`).then(ok => {
+    if (!ok) return;
+    Api.del('/danger-sources/' + id).then(() => { toast('删除成功'); loadSources(); }).catch(errToast);
+  });
+}
+
+/* 加载全部风险点(供下拉与编辑缓存) */
+async function loadAllRiskPoints() {
+  try {
+    allRiskPoints = await Api.get('/risk-points/all');
+    window.__rpCache = allRiskPoints;
+    $('dsRiskPoint').innerHTML = '<option value="">全部风险点</option>' +
+      allRiskPoints.map(r => `<option value="${r.id}">${esc(r.name)}（${esc(r.code)}）</option>`).join('');
+  } catch (e) { errToast(e); }
+}
+
+$('rpSearch').onclick = () => { rpPage = 1; loadRiskPoints(); };
+$('dsRiskPoint').onchange = loadSources;
+$('addDsBtn').onclick = () => dsForm(null);
+
+loadAllRiskPoints().then(() => { loadRiskPoints(); loadSources(); });
+</script>
+</body>
+</html>

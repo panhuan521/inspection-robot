@@ -1,0 +1,32 @@
+== 导航鲁棒性回归 2026-12-17 22:25:35 共 3 轮 ==
+---- 第 1/3 轮 22:25:35 ----
+结果: COMPLETED  stats(normal/alarm/done/alerts)=2/3/5/3  用时约 225s
+识别结果:
+  P1 1#配电柜 -> alarm: 母线电压=11.37kV[alarm], 指示灯状态=绿/绿/绿[normal]
+  P2 2#配电柜 -> normal: 进线电流=245.6A[normal], 指示灯状态=绿/绿/绿[normal]
+  P3 循环泵组 -> alarm: 电机轴承温度=83.9℃[alarm]
+  P4 储罐区压力表 -> normal: 储罐压力=0.41MPa[normal]
+  P5 3#配电柜 -> alarm: 母线电压=398.2V[normal], 指示灯状态=绿/红/绿[alarm]
+导航失败重试次数: 0
+事件条数: 15
+---- 第 2/3 轮 22:29:23 ----
+结果: COMPLETED  stats(normal/alarm/done/alerts)=2/3/5/3  用时约 225s
+识别结果:
+  P1 1#配电柜 -> alarm: 母线电压=11.25kV[alarm], 指示灯状态=绿/绿/绿[normal]
+  P2 2#配电柜 -> normal: 进线电流=245.6A[normal], 指示灯状态=绿/绿/绿[normal]
+  P3 循环泵组 -> alarm: 电机轴承温度=83.9℃[alarm]
+  P4 储罐区压力表 -> normal: 储罐压力=0.42MPa[normal]
+  P5 3#配电柜 -> alarm: 母线电压=398.2V[normal], 指示灯状态=绿/红/绿[alarm]
+导航失败重试次数: 0
+事件条数: 15
+---- 第 3/3 轮 22:33:11 ----
+结果: COMPLETED  stats(normal/alarm/done/alerts)=3/2/5/2  用时约 445s
+识别结果:
+  P1 1#配电柜 -> alarm: 母线电压=11.34kV[alarm], 指示灯状态=绿/绿/绿[normal]
+  P2 2#配电柜 -> normal: 进线电流=245.6A[normal], 指示灯状态=绿/绿/绿[normal]
+  P3 循环泵组 -> normal: 电机轴承温度=26.0℃[normal]
+  P4 储罐区压力表 -> normal: 储罐压力=0.41MPa[normal]
+  P5 3#配电柜 -> alarm: 母线电压=398.2V[normal], 指示灯状态=绿/红/绿[alarm]
+导航失败重试次数: 1
+事件条数: 14
+== 回归结束 2026-12-17 22:40:40，报告: ~/patrol_robot/logs/regression_20261217_222535.txt ==

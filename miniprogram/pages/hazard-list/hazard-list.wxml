@@ -1,0 +1,43 @@
+<!-- 隐患排查列表 -->
+<view class="page">
+  <!-- 搜索框 -->
+  <view class="search-box">
+    <input placeholder="搜索隐患标题/编号" value="{{keyword}}" bindinput="onKeywordInput"
+           confirm-type="search" bindconfirm="onSearch" />
+    <view class="search-btn" bindtap="onSearch">搜索</view>
+  </view>
+
+  <!-- 状态筛选 -->
+  <scroll-view scroll-x class="tabs">
+    <view class="tab {{activeTab === item.value ? 'tab-active' : ''}}"
+          wx:for="{{tabs}}" wx:key="value" data-value="{{item.value}}" bindtap="onTabTap">
+      {{item.label}}
+    </view>
+  </scroll-view>
+
+  <!-- 列表 -->
+  <view class="list" wx:if="{{list.length > 0}}">
+    <view class="hazard-card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+      <view class="hazard-head">
+        <text class="hazard-title">{{item.title}}</text>
+        <text class="tag {{item.statusClass}}">{{item.status}}</text>
+      </view>
+      <view class="hazard-type">
+        <text class="tag tag-gray">{{item.hazard_type || '未分类'}}</text>
+        <text class="tag {{item.riskLevelClass}}">{{item.risk_level}}</text>
+      </view>
+      <view class="hazard-meta">
+        <text wx:if="{{item.risk_point}}">{{item.risk_point.name}}</text>
+        <text class="dot">·</text>
+        <text>{{item.reportTime}}</text>
+        <text class="dot">·</text>
+        <text>{{item.source}}</text>
+      </view>
+      <view class="hazard-img" wx:if="{{item.images.length > 0}}">
+        <image wx:for="{{item.images}}" wx:for-item="img" wx:key="*this" src="{{img}}" mode="aspectFill" />
+      </view>
+    </view>
+    <view class="empty" wx:if="{{!hasMore}}">没有更多了</view>
+  </view>
+  <view class="empty" wx:else>暂无隐患记录</view>
+</view>

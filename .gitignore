@@ -1,0 +1,59 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases and logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+log/
+logs/
+
+# Runtime uploads and generated snapshots
+backend/uploads/
+robot_sim/patrol_robot/data/snapshots/
+
+# Build outputs and packages
+build/
+dist/
+install/
+*.egg-info/
+node_modules/
+backend_pkg.tar
+
+# IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# WeChat DevTools local settings
+miniprogram/project.private.config.json
+
+# Local-only private files (keep locally, never upload)
+本地私有配置.bat
+deploy/run_seed_debug2.py
+deploy/upload_admin.py
+二维码.png
+miniprogram/project.config.local.json

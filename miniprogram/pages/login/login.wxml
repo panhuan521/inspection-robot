@@ -1,0 +1,24 @@
+<!-- 登录 -->
+<view class="login-page">
+  <view class="logo">
+    <view class="logo-icon">安</view>
+    <view class="logo-name">巡检机器人</view>
+    <view class="logo-desc">安全生产隐患排查管理系统</view>
+  </view>
+
+  <view class="login-form">
+    <view class="input-box">
+      <text class="input-label">账号</text>
+      <input placeholder="请输入登录账号" value="{{username}}" bindinput="onUsername" />
+    </view>
+    <view class="input-box">
+      <text class="input-label">密码</text>
+      <input placeholder="请输入密码" password value="{{password}}" bindinput="onPassword" />
+    </view>
+    <button class="btn-primary login-btn" bindtap="onLogin" disabled="{{loading}}">
+      {{loading ? '登录中...' : '登 录'}}
+    </button>
+    <button class="wechat-btn" bindtap="onWechatLogin">微信一键登录</button>
+    <view class="tip">账号由系统管理员统一分配，如有疑问请联系管理员</view>
+  </view>
+</view>

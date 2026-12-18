@@ -1,0 +1,41 @@
+<!-- 我的 -->
+<view class="page">
+
+  <!-- 用户信息卡 -->
+  <view class="user-card">
+    <view class="avatar" wx:if="{{user && user.avatar}}">
+      <image src="{{user.avatar}}" mode="aspectFill" />
+    </view>
+    <view class="avatar avatar-text" wx:else>{{user && user.real_name ? user.real_name[0] : '安'}}</view>
+    <view class="user-info">
+      <view class="user-name">{{user ? user.real_name || user.username : ''}}</view>
+      <view class="user-meta">
+        <text wx:if="{{user && user.department}}">{{user.department.name}} · </text>
+        <text wx:if="{{user && user.role}}">{{user.role.name}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 我的功能 -->
+  <view class="section-title">我的工作</view>
+  <view class="card menu-card">
+    <view class="menu-item" wx:for="{{menus}}" wx:key="id" data-url="{{item.url}}" bindtap="onMenuTap">
+      <view class="menu-icon">{{item.icon}}</view>
+      <view class="menu-name">{{item.name}}</view>
+      <view class="menu-arrow">›</view>
+    </view>
+  </view>
+
+  <!-- 其他 -->
+  <view class="section-title">通用</view>
+  <view class="card menu-card">
+    <view class="menu-item" wx:for="{{services}}" wx:key="id" data-url="{{item.url}}" bindtap="onMenuTap">
+      <view class="menu-icon">{{item.icon}}</view>
+      <view class="menu-name">{{item.name}}</view>
+      <view class="menu-arrow">›</view>
+    </view>
+  </view>
+
+  <button class="logout-btn" bindtap="onLogout">退出登录</button>
+  <view class="version">巡检机器人 v1.0.0</view>
+</view>

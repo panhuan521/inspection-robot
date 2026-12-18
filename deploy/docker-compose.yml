@@ -1,0 +1,45 @@
+﻿# 巡检机器人 - 本地部署编排（用于验证镜像可跑通）
+# 用法（在项目根目录执行）:
+#   docker compose -f deploy/docker-compose.yml up --build
+# 默认宿主机 mysql 端口映射 3306，若本机已占用 MySQL，请把下面 ports 改为 "3307:3306"
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: patrol-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: hazard_inspection
+      TZ: Asia/Shanghai
+    ports:
+      - "3307:3306"          # 宿主机 3307 -> 容器 3306，避免与本机 MySQL 冲突
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../backend/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: patrol-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://root:root@mysql:3306/hazard_inspection?charset=utf8mb4
+      SECRET_KEY: your-jwt-secret-key-here
+      AI_PROVIDER: mock
+      TZ: Asia/Shanghai
+    ports:
+      - "8000:8000"
+    volumes:
+      - app-uploads:/app/backend/uploads   # 持久卷：隐患图片/文档
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  app-uploads:

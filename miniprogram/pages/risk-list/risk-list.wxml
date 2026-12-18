@@ -1,0 +1,40 @@
+<!-- 风险点列表（按类别分组） -->
+<view class="page">
+  <view class="search-box">
+    <input placeholder="搜索风险点名称/编码/位置" value="{{keyword}}" bindinput="onKeywordInput"
+           confirm-type="search" bindconfirm="onSearch" />
+    <view class="search-btn" bindtap="onSearch">搜索</view>
+  </view>
+
+  <block wx:for="{{groups}}" wx:key="category" wx:for-item="group">
+    <view class="group-head">
+      <text class="group-name">{{group.category}}</text>
+      <text class="group-count">{{group.items.length}} 处风险点</text>
+    </view>
+    <view class="list">
+      <view class="card risk-card" wx:for="{{group.items}}" wx:key="id"
+            data-id="{{item.id}}" bindtap="goDetail">
+        <view class="risk-head">
+          <view class="risk-name">{{item.name}}</view>
+          <text class="tag {{item.levelClass}}">{{item.risk_level}}</text>
+        </view>
+        <view class="risk-meta">
+          <text>编码：{{item.code}}</text>
+          <text class="dot">·</text>
+          <text>{{item.category || '未分类'}}</text>
+        </view>
+        <view class="risk-meta" wx:if="{{item.location}}">
+          <text>📍 {{item.location}}</text>
+          <text class="dot" wx:if="{{item.manager}}">·</text>
+          <text wx:if="{{item.manager}}">负责人：{{item.manager}}</text>
+        </view>
+        <view class="risk-tags" wx:if="{{item.danger_sources.length > 0}}">
+          <text class="mini-tag" wx:for="{{item.danger_sources}}" wx:for-item="ds" wx:key="id">{{ds.name}}</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="empty" wx:if="{{list.length > 0 && !hasMore}}">没有更多了</view>
+  <view class="empty" wx:else>暂无风险点</view>
+</view>

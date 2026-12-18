@@ -1,0 +1,13 @@
+# 2D obstacles (world frame) for lidar ray casting: name, xmin, xmax, ymin, ymax
+obstacles:
+  - {name: wall_north, xmin: -9.2, xmax: 9.2, ymin: 6.0, ymax: 6.2}
+  - {name: wall_south, xmin: -9.2, xmax: 9.2, ymin: -6.2, ymax: -6.0}
+  - {name: wall_east, xmin: 9.0, xmax: 9.2, ymin: -6.2, ymax: 6.2}
+  - {name: wall_west, xmin: -9.2, xmax: -9.0, ymin: -6.2, ymax: 6.2}
+  - {name: island, xmin: -3.5, xmax: 3.5, ymin: -1.5, ymax: 1.5}
+  - {name: pallet_west, xmin: -6.41, xmax: -5.59, ymin: -1.71, ymax: -0.89}
+  - {name: pillar_east, xmin: 6.075, xmax: 6.525, ymin: -2.725, ymax: -2.275}
+  - {name: pallet_north, xmin: -2.37, xmax: -1.63, ymin: 4.03, ymax: 4.77}
+  - {name: dock_pile, xmin: -7.98, xmax: -7.62, ymin: -5.58, ymax: -5.32}
+  - {name: pump_plinth, xmin: 1.24, xmax: 1.96, ymin: -1.96, ymax: -1.5}
+robot_spawn: {x: -7.8, y: -4.55, yaw: 0.0}

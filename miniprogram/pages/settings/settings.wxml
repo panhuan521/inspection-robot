@@ -1,0 +1,38 @@
+<!-- 设置 -->
+<view class="page">
+  <!-- 用户信息 -->
+  <view class="card user-card" wx:if="{{user}}">
+    <view class="avatar">{{avatarChar}}</view>
+    <view class="user-info">
+      <view class="user-name">{{user.real_name || user.username}}</view>
+      <view class="user-meta">{{user.role.name || ''}} · {{user.department.name || '未分配部门'}}</view>
+    </view>
+  </view>
+
+  <!-- 功能菜单 -->
+  <view class="card menu-card">
+    <view class="menu-item" bindtap="onTogglePwd">
+      <text>修改密码</text>
+      <text class="arrow">{{showPwdForm ? '▾' : '▸'}}</text>
+    </view>
+
+    <!-- 修改密码表单 -->
+    <view class="pwd-form" wx:if="{{showPwdForm}}">
+      <input class="pwd-input" password placeholder="原密码" value="{{oldPassword}}" bindinput="onOldInput" />
+      <input class="pwd-input" password placeholder="新密码（至少6位）" value="{{newPassword}}" bindinput="onNewInput" />
+      <input class="pwd-input" password placeholder="确认新密码" value="{{confirmPassword}}" bindinput="onConfirmInput" />
+      <button class="btn-primary pwd-btn" bindtap="onSubmitPwd" disabled="{{submitting}}">确认修改</button>
+    </view>
+
+    <view class="menu-item" bindtap="onClearCache">
+      <text>清除缓存</text>
+      <text class="arrow">▸</text>
+    </view>
+    <view class="menu-item" bindtap="onLogout">
+      <text class="logout-text">退出登录</text>
+      <text class="arrow">▸</text>
+    </view>
+  </view>
+
+  <view class="version">巡检机器人 · 隐患排查系统 v1.0.0</view>
+</view>

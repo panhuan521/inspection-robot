@@ -1,0 +1,17 @@
+# 视觉识别参数
+vision:
+  pointer_meter:
+    # 表盘刻度：0 刻度位于屏幕坐标系 225°（左下），顺时针扫过 270° 到 -45°（右下）
+    zero_angle_deg: 225.0
+    sweep_deg: -270.0
+    angle_offset_deg: 0.0
+  digital_meter: {}
+  indicator_lights:
+    min_area: 260
+    max_area: 4000
+    min_circularity: 0.55
+    min_fill: 0.75          # 实心圆灯珠填充率，用于排除数码管等绿色色块误检
+  thermal:
+    base_temp: 26.0
+    heat_gain: 0.34
+    color_span: 80.0

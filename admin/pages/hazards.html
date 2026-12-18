@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="../css/admin.css">
+<style>body { padding: 0; } .cell-img { width:40px;height:40px;object-fit:cover;border-radius:4px;border:1px solid var(--border);vertical-align:middle;cursor:pointer; }</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <span>隐患管理</span>
+    <button class="btn btn-primary btn-sm" id="exportBtn">导出Excel报表</button>
+  </div>
+  <div class="card-body">
+    <!-- 筛选工具栏 -->
+    <div class="toolbar">
+      <select id="fStatus">
+        <option value="">全部状态</option>
+        <option>待审核</option><option>待整改</option><option>整改中</option>
+        <option>待验收</option><option>已完成</option><option>已驳回</option>
+      </select>
+      <select id="fType"><option value="">全部类型</option></select>
+      <select id="fLevel">
+        <option value="">全部等级</option><option>重大</option><option>较大</option><option>一般</option><option>低</option>
+      </select>
+      <input type="text" id="fKeyword" placeholder="搜索标题/编号" style="min-width:180px">
+      <button class="btn btn-primary" id="searchBtn">查询</button>
+      <button class="btn" id="resetBtn">重置</button>
+    </div>
+
+    <!-- 表格 -->
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>编号</th><th>标题</th><th>类型</th><th>等级</th><th>状态</th>
+            <th>来源</th><th>上报人</th><th>上报时间</th><th>风险点</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="pager"></div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script src="../js/common.js"></script>
+<script>
+let page = 1, pageSize = 10;
+let hazardTypes = [];
+
+const $ = id => document.getElementById(id);
+
+function loadTypes() {
+  return Api.get('/system/dicts', { dict_type: 'hazard_type' }).then(items => {
+    hazardTypes = items.map(i => i.dict_value);
+    $('fType').innerHTML = '<option value="">全部类型</option>' +
+      hazardTypes.map(t => `<option>${esc(t)}</option>`).join('');
+  }).catch(() => {});
+}
+
+async function load() {
+  try {
+    const data = await Api.get('/hazards', {
+      page, page_size: pageSize,
+      status: $('fStatus').value, hazard_type: $('fType').value,
+      risk_level: $('fLevel').value, keyword: $('fKeyword').value.trim(),
+    });
+    const isAdmin = Auth.isAdmin();
+    $('tbody').innerHTML = data.items.map(h => {
+      const row = `<tr>
+        <td>${esc(h.hazard_no)}</td>
+        <td style="max-width:220px">${h.images ? `<img class="cell-img" src="${esc(JSON.parse(h.images)[0])}" onclick="openImage('${esc(JSON.parse(h.images)[0])}')"> ` : ''}${esc(h.title)}</td>
+        <td>${esc(h.hazard_type || '-')}</td>
+        <td>${badge(h.risk_level)}</td>
+        <td>${badge(h.status)}</td>
+        <td>${esc(h.source || '-')}</td>
+        <td>${esc(h.reporter ? h.reporter.real_name || h.reporter.username : '-')}</td>
+        <td>${fmtTime(h.report_time)}</td>
+        <td>${esc(h.risk_point ? h.risk_point.name : '-')}</td>
+        <td style="white-space:nowrap">
+          <button class="btn-link" onclick="showDetail(${h.id})">详情</button>
+          ${h.status === '待审核' && isAdmin ? `<button class="btn-link" onclick="audit(${h.id})">审核</button>` : ''}
+          ${['待整改', '待验收'].includes(h.status) && isAdmin ? `<button class="btn-link" onclick="assign(${h.id})">分配</button>` : ''}
+          ${h.status === '待验收' && isAdmin ? `<button class="btn-link" onclick="verify(${h.id})">验收</button>` : ''}
+          ${Auth.role() === 'admin' ? `<button class="btn-link danger" onclick="removeHazard(${h.id}, '${esc(h.hazard_no)}')">删除</button>` : ''}
+        </td>
+      </tr>`;
+      return row;
+    }).join('') || `<tr><td colspan="10" class="empty-tip">暂无数据</td></tr>`;
+    renderPager($('pager'), { total: data.total, page, pageSize, onChange: p => { page = p; load(); } });
+  } catch (e) { errToast(e); }
+}
+
+/* ---------- 详情 ---------- */
+async function showDetail(id) {
+  try {
+    const h = await Api.get('/hazards/' + id);
+    const overlay = openModal(`
+      <div class="detail-list">
+        <div class="row"><div class="k">隐患编号</div><div class="v">${esc(h.hazard_no)}</div></div>
+        <div class="row"><div class="k">标题</div><div class="v">${esc(h.title)}</div></div>
+        <div class="row"><div class="k">隐患类型</div><div class="v">${esc(h.hazard_type || '-')}</div></div>
+        <div class="row"><div class="k">风险等级</div><div class="v">${badge(h.risk_level)}</div></div>
+        <div class="row"><div class="k">状态</div><div class="v">${badge(h.status)}</div></div>
+        <div class="row"><div class="k">来源</div><div class="v">${esc(h.source || '-')}</div></div>
+        <div class="row"><div class="k">风险点</div><div class="v">${esc(h.risk_point ? h.risk_point.name + '（' + h.risk_point.code + '）' : '-')}</div></div>
+        <div class="row"><div class="k">上报人</div><div class="v">${esc(h.reporter ? (h.reporter.real_name || h.reporter.username) : '-')}（${fmtTime(h.report_time)}）</div></div>
+        <div class="row"><div class="k">隐患描述</div><div class="v">${esc(h.description || '-')}</div></div>
+        <div class="row"><div class="k">隐患图片</div><div class="v">${imagesHtml(h.images)}</div></div>
+        <div class="row"><div class="k">审核意见</div><div class="v">${esc(h.audit_remark || '-')}</div></div>
+        <div class="row"><div class="k">整改负责人</div><div class="v">${esc(h.rectifier ? (h.rectifier.real_name || h.rectifier.username) : '-')}</div></div>
+        <div class="row"><div class="k">整改期限</div><div class="v">${fmtDate(h.rectify_deadline)}</div></div>
+        <div class="row"><div class="k">整改措施</div><div class="v">${esc(h.rectify_measures || '-')}</div></div>
+        <div class="row"><div class="k">整改完成</div><div class="v">${fmtTime(h.rectify_finish_time)}</div></div>
+        <div class="row"><div class="k">整改图片</div><div class="v">${imagesHtml(h.rectify_images)}</div></div>
+        <div class="row"><div class="k">验收意见</div><div class="v">${esc(h.verify_remark || '-')} ${h.verify_time ? '(' + fmtTime(h.verify_time) + ')' : ''}</div></div>
+      </div>
+      <h4 style="margin:16px 0 8px;font-size:14px">处理记录</h4>
+      <div class="timeline">
+        ${(h.processes || []).map(p => `
+          <div class="item">
+            <div class="t-action">${esc(p.action || '-')}</div>
+            <div class="t-meta">${esc(p.user ? (p.user.real_name || p.user.username) : '-')} · ${fmtTime(p.created_at)}</div>
+            ${p.remark ? `<div class="t-remark">${esc(p.remark)}</div>` : ''}
+          </div>`).join('') || '<div class="empty-tip">暂无记录</div>'}
+      </div>`, 'lg');
+    overlay.querySelector('.modal-header span').textContent = '隐患详情';
+  } catch (e) { errToast(e); }
+}
+
+/* ---------- 审核 ---------- */
+function audit(id) {
+  const overlay = openModal(`
+    <div class="form-grid">
+      <div>
+        <label>审核结果</label>
+        <select id="auPass">
+          <option value="1">通过，进入待整改</option>
+          <option value="0">驳回</option>
+        </select>
+      </div>
+      <div>
+        <label>风险等级修正</label>
+        <select id="auLevel"><option>重大</option><option>较大</option><option>一般</option><option>低</option></select>
+      </div>
+      <div class="full"><label>审核意见</label><textarea id="auRemark" placeholder="请输入审核意见"></textarea></div>
+    </div>`);
+  overlay.querySelector('.modal-header span').textContent = '审核隐患';
+  overlay.querySelector('.modal-footer').innerHTML =
+    '<button class="btn">取消</button><button class="btn btn-primary" id="auOk">提交</button>';
+  overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+  overlay.querySelector('#auOk').onclick = async () => {
+    try {
+      await Api.post(`/hazards/${id}/audit`, {
+        passed: $au('auPass').value === '1',
+        risk_level: $au('auLevel').value,
+        remark: $au('auRemark').value.trim() || undefined,
+      });
+      overlay.remove(); toast('审核成功'); load();
+    } catch (e) { errToast(e); }
+  };
+}
+const $au = x => document.getElementById(x);
+
+/* ---------- 分配整改 ---------- */
+async function assign(id) {
+  let users = [];
+  try { users = (await Api.get('/users', { page_size: 100 })).items; }
+  catch (e) { errToast(e); return; }
+  const overlay = openModal(`
+    <div class="form-grid">
+      <div>
+        <label>整改负责人</label>
+        <select id="asUser">${users.map(u => `<option value="${u.id}">${esc(u.real_name || u.username)}（${esc(u.username)}）</option>`).join('')}</select>
+      </div>
+      <div><label>整改期限</label><input type="date" id="asDeadline"></div>
+      <div class="full"><label>备注</label><textarea id="asRemark" placeholder="整改要求说明"></textarea></div>
+    </div>`, '');
+  overlay.querySelector('.modal-header span').textContent = '分配整改任务';
+  overlay.querySelector('.modal-footer').innerHTML =
+    '<button class="btn">取消</button><button class="btn btn-primary" id="asOk">确认分配</button>';
+  overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+  overlay.querySelector('#asOk').onclick = async () => {
+    try {
+      await Api.post(`/hazards/${id}/assign`, {
+        rectify_user_id: Number($au('asUser').value),
+        rectify_deadline: $au('asDeadline').value ? $au('asDeadline').value + 'T23:59:59' : undefined,
+        remark: $au('asRemark').value.trim() || undefined,
+      });
+      overlay.remove(); toast('分配成功'); load();
+    } catch (e) { errToast(e); }
+  };
+}
+
+/* ---------- 验收 ---------- */
+function verify(id) {
+  const overlay = openModal(`
+    <div class="form-grid">
+      <div>
+        <label>验收结果</label>
+        <select id="vfPass">
+          <option value="1">验收通过，隐患销号</option>
+          <option value="0">验收不通过，退回整改</option>
+        </select>
+      </div>
+      <div class="full"><label>验收意见</label><textarea id="vfRemark" placeholder="请输入验收意见"></textarea></div>
+    </div>`);
+  overlay.querySelector('.modal-header span').textContent = '验收销号';
+  overlay.querySelector('.modal-footer').innerHTML =
+    '<button class="btn">取消</button><button class="btn btn-primary" id="vfOk">提交</button>';
+  overlay.querySelector('.modal-footer .btn').onclick = () => overlay.remove();
+  overlay.querySelector('#vfOk').onclick = async () => {
+    try {
+      await Api.post(`/hazards/${id}/verify`, {
+        passed: $au('vfPass').value === '1',
+        remark: $au('vfRemark').value.trim() || undefined,
+      });
+      overlay.remove(); toast('验收成功'); load();
+    } catch (e) { errToast(e); }
+  };
+}
+
+/* ---------- 删除 ---------- */
+async function removeHazard(id, no) {
+  if (!(await confirmBox(`确定删除隐患 ${no} 吗？此操作不可恢复。`))) return;
+  try { await Api.del('/hazards/' + id); toast('删除成功'); load(); }
+  catch (e) { errToast(e); }
+}
+
+/* ---------- 导出 ---------- */
+async function exportExcel() {
+  try {
+    const qs = new URLSearchParams();
+    if ($('fStatus').value) qs.append('status', $('fStatus').value);
+    if ($('fKeyword').value.trim()) qs.append('keyword', $('fKeyword').value.trim());
+    const url = await Api.blob('/hazards/export/table' + (qs.toString() ? '?' + qs : ''));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '隐患报表_' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.xlsx';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (e) { errToast(e); }
+}
+
+$('searchBtn').onclick = () => { page = 1; load(); };
+$('resetBtn').onclick = () => { $('fStatus').value = ''; $('fType').value = ''; $('fLevel').value = ''; $('fKeyword').value = ''; page = 1; load(); };
+$('exportBtn').onclick = exportExcel;
+
+loadTypes().then(load);
+</script>
+</body>
+</html>

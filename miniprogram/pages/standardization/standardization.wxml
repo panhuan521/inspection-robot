@@ -1,0 +1,36 @@
+<!-- 标化建设 -->
+<view class="page">
+  <view class="search-box">
+    <input placeholder="搜索文档标题" value="{{keyword}}" bindinput="onKeywordInput"
+           confirm-type="search" bindconfirm="onSearch" />
+    <view class="search-btn" bindtap="onSearch">搜索</view>
+  </view>
+
+  <!-- 分类筛选 -->
+  <scroll-view scroll-x class="tabs">
+    <view class="tab {{activeCategory === item ? 'tab-active' : ''}}"
+          wx:for="{{categories}}" wx:key="*this" data-value="{{item}}" bindtap="onCategoryTap">
+      {{item}}
+    </view>
+  </scroll-view>
+
+  <!-- 文档列表 -->
+  <view class="list" wx:if="{{docs.length > 0}}">
+    <view class="card doc-card" wx:for="{{docs}}" wx:key="id" data-idx="{{index}}" bindtap="onDownload">
+      <view class="doc-icon">{{item.file_type === 'pdf' ? 'PDF' : (item.file_type === 'xlsx' || item.file_type === 'xls' ? 'XLS' : 'DOC')}}</view>
+      <view class="doc-info">
+        <view class="doc-title">{{item.title}}</view>
+        <view class="doc-meta">
+          <text>{{item.category}}</text>
+          <text class="dot">·</text>
+          <text>{{item.sizeText}}</text>
+          <text class="dot">·</text>
+          <text>{{item.download_count}}次下载</text>
+        </view>
+        <view class="doc-meta">{{item.time}}</view>
+      </view>
+      <view class="doc-download">下载</view>
+    </view>
+  </view>
+  <view class="empty" wx:else>暂无文档</view>
+</view>

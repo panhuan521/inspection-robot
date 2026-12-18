@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 - 巡检机器人管理后台</title>
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+<div class="login-page">
+  <div class="login-box">
+    <div class="logo">
+      <h1>巡检机器人</h1>
+      <p>安全生产隐患排查管理系统 · 管理后台</p>
+    </div>
+    <form id="loginForm">
+      <div class="form-item">
+        <label>账号</label>
+        <input type="text" id="username" placeholder="请输入账号" autocomplete="username" required>
+      </div>
+      <div class="form-item">
+        <label>密码</label>
+        <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="login-btn" id="submitBtn">登 录</button>
+    </form>
+    <p class="login-tip">演示账号：admin / 123456（系统管理员）<br>wangwu / 123456（安全管理员）</p>
+  </div>
+</div>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script>
+(async function () {
+  // 已登录则直接进入后台
+  if (Auth.token()) {
+    try {
+      await Api.get('/auth/me');
+      location.replace('index.html');
+      return;
+    } catch (e) { /* token 失效则停留在登录页 */ }
+  }
+
+  document.getElementById('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    if (!username || !password) return toast('请输入账号和密码', 'error');
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true; btn.textContent = '登录中...';
+    try {
+      const data = await Api.post('/auth/login', { username, password });
+      Auth.set(data);
+      location.replace('index.html');
+    } catch (err) {
+      toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = '登 录';
+    }
+  });
+})();
+</script>
+</body>
+</html>

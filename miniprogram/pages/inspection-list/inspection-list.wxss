@@ -1,0 +1,30 @@
+/* 风险巡检样式 */
+.page { padding-bottom: 40rpx; }
+
+.tabs {
+  display: flex; background: #fff; padding: 8rpx 24rpx;
+  position: sticky; top: 0; z-index: 10;
+}
+.tab {
+  padding: 14rpx 40rpx; font-size: 28rpx; color: #4B5563;
+  margin-right: 20rpx; border-bottom: 4rpx solid transparent;
+}
+.tab-active { color: #2B7FFF; font-weight: 600; border-bottom-color: #2B7FFF; }
+
+.task-card, .record-card { margin-top: 20rpx; }
+.task-head, .record-head { display: flex; align-items: center; }
+.task-title, .record-rp { flex: 1; font-size: 30rpx; font-weight: 500; }
+.task-meta, .record-meta { font-size: 24rpx; color: #9CA3AF; margin-top: 10rpx; }
+.record-desc {
+  font-size: 24rpx; color: #4B5563; margin-top: 10rpx;
+  background: #F9FAFB; padding: 14rpx 18rpx; border-radius: 8rpx;
+}
+.scan-btn { margin-top: 20rpx; }
+
+.filter-row { display: flex; align-items: center; padding: 20rpx 24rpx; }
+.date-box {
+  background: #fff; border-radius: 12rpx; padding: 12rpx 24rpx;
+  font-size: 24rpx; color: #4B5563; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
+}
+.result-box { margin-left: 16rpx; }
+.date-sep { margin: 0 12rpx; color: #9CA3AF; font-size: 24rpx; }

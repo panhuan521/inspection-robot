@@ -1,0 +1,55 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/report/report",
+    "pages/profile/profile",
+    "pages/login/login",
+    "pages/hazard-list/hazard-list",
+    "pages/hazard-detail/hazard-detail",
+    "pages/hazard-edit/hazard-edit",
+    "pages/scan/scan",
+    "pages/risk-list/risk-list",
+    "pages/risk-detail/risk-detail",
+    "pages/inspection-list/inspection-list",
+    "pages/ai-recognize/ai-recognize",
+    "pages/standardization/standardization",
+    "pages/feedback/feedback",
+    "pages/settings/settings"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#2B7FFF",
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "巡检机器人",
+    "backgroundColor": "#F5F7FA",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#9CA3AF",
+    "selectedColor": "#2B7FFF",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "images/home.png",
+        "selectedIconPath": "images/home-active.png"
+      },
+      {
+        "pagePath": "pages/report/report",
+        "text": "随手拍",
+        "iconPath": "images/report.png",
+        "selectedIconPath": "images/report-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "images/user.png",
+        "selectedIconPath": "images/user-active.png"
+      }
+    ]
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

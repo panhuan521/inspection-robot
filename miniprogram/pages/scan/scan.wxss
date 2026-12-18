@@ -1,0 +1,35 @@
+/* 巡检扫码样式 */
+.page { padding-bottom: 60rpx; }
+
+.scan-hero { text-align: center; padding: 80rpx 40rpx 20rpx; }
+.scan-icon {
+  width: 180rpx; height: 180rpx; margin: 0 auto;
+  background: #2B7FFF; border-radius: 50%;
+  color: #fff; font-size: 90rpx; line-height: 180rpx;
+  box-shadow: 0 8rpx 30rpx rgba(43,127,255,0.35);
+}
+.scan-title { font-size: 34rpx; font-weight: 600; margin-top: 30rpx; }
+.scan-desc { font-size: 24rpx; color: #9CA3AF; margin-top: 12rpx; line-height: 1.6; }
+
+.manual-box {
+  display: flex; align-items: center; margin-top: 60rpx;
+  background: #fff; border-radius: 44rpx; padding: 10rpx 12rpx 10rpx 32rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
+}
+.manual-box input { flex: 1; font-size: 26rpx; }
+.manual-btn {
+  background: #F3F4F6; color: #2B7FFF; font-size: 26rpx;
+  padding: 12rpx 30rpx; border-radius: 32rpx;
+}
+
+.success-card { text-align: center; }
+.success-icon {
+  width: 100rpx; height: 100rpx; margin: 10rpx auto 20rpx;
+  background: #22C55E; border-radius: 50%; color: #fff;
+  font-size: 56rpx; line-height: 100rpx;
+}
+.success-title { font-size: 34rpx; font-weight: 600; margin-bottom: 20rpx; }
+.info-row { display: flex; padding: 18rpx 0; text-align: left; }
+.label { width: 170rpx; color: #9CA3AF; flex-shrink: 0; }
+.value { flex: 1; color: #1F2937; }
+.success-card .btn-primary { margin-top: 30rpx; }

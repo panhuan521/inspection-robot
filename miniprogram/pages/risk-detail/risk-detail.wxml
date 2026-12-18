@@ -1,0 +1,60 @@
+<!-- 风险点详情 -->
+<view class="page" wx:if="{{rp}}">
+  <!-- 基本信息 -->
+  <view class="card head-card">
+    <view class="head-row">
+      <text class="rp-name">{{rp.name}}</text>
+      <text class="tag {{levelClass}}">{{rp.risk_level}}风险</text>
+    </view>
+    <view class="meta-line">编码：{{rp.code}} · {{rp.category || '未分类'}}</view>
+    <view class="meta-line" wx:if="{{rp.location}}">📍 {{rp.location}}</view>
+    <view class="meta-line" wx:if="{{rp.manager}}">负责人：{{rp.manager}}</view>
+    <view class="stat-row">
+      <view class="stat"><text class="num">{{rp.hazard_count}}</text><text class="lbl">隐患总数</text></view>
+      <view class="stat"><text class="num warn">{{rp.pending_hazard_count}}</text><text class="lbl">待办隐患</text></view>
+    </view>
+  </view>
+
+  <!-- 二维码 -->
+  <view class="section-title">巡检二维码</view>
+  <view class="card qr-card">
+    <image wx:if="{{qrSrc}}" src="{{qrSrc}}" class="qr-img" mode="widthFix"
+           bindlongpress="onLongPressQr" show-menu-by-longpress />
+    <view class="empty" wx:else>{{qrLoading ? '二维码生成中...' : '二维码加载失败'}}</view>
+    <view class="qr-tip">长按可保存，打印后张贴于现场供巡检扫码打卡</view>
+  </view>
+
+  <!-- 危险源 -->
+  <view class="section-title">危险源（{{rp.danger_sources.length}}）</view>
+  <view class="card" wx:if="{{rp.danger_sources.length > 0}}">
+    <view class="ds-item" wx:for="{{rp.danger_sources}}" wx:key="id">
+      <view class="ds-head">
+        <text class="ds-name">{{item.name}}</text>
+        <text class="tag {{item.levelClass}}">{{item.risk_level}}</text>
+      </view>
+      <view class="ds-meta" wx:if="{{item.source_type}}">类型：{{item.source_type}}</view>
+      <view class="ds-desc" wx:if="{{item.description}}">{{item.description}}</view>
+      <view class="ds-measures" wx:if="{{item.control_measures}}">管控措施：{{item.control_measures}}</view>
+    </view>
+  </view>
+  <view class="card empty" wx:else>暂无危险源</view>
+
+  <!-- 历史隐患 -->
+  <view class="section-title">历史隐患（{{rp.hazards.length}}）</view>
+  <view class="card" wx:if="{{rp.hazards.length > 0}}">
+    <view class="hazard-item" wx:for="{{rp.hazards}}" wx:key="id"
+          data-id="{{item.id}}" bindtap="goHazard">
+      <view class="hazard-head">
+        <text class="hazard-title">{{item.title}}</text>
+        <text class="tag {{item.statusClass}}">{{item.status}}</text>
+      </view>
+      <view class="hazard-meta">
+        <text>{{item.hazard_no}}</text>
+        <text class="dot">·</text>
+        <text>{{item.reportTime}}</text>
+      </view>
+    </view>
+  </view>
+  <view class="card empty" wx:else>暂无隐患记录</view>
+</view>
+<view class="empty page" wx:else>加载中...</view>

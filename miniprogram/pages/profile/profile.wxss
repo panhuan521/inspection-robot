@@ -1,0 +1,53 @@
+/* 我的样式 */
+.page { padding-bottom: 60rpx; }
+
+.user-card {
+  background: linear-gradient(135deg, #2B7FFF, #4D9BFF);
+  padding: 50rpx 32rpx;
+  display: flex;
+  align-items: center;
+  color: #fff;
+}
+.avatar {
+  width: 120rpx; height: 120rpx;
+  border-radius: 50%;
+  border: 4rpx solid rgba(255,255,255,0.6);
+  overflow: hidden;
+  background: rgba(255,255,255,0.2);
+}
+.avatar image { width: 100%; height: 100%; }
+.avatar-text {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 52rpx; font-weight: 600;
+}
+.user-info { margin-left: 28rpx; }
+.user-name { font-size: 38rpx; font-weight: 600; }
+.user-meta { font-size: 24rpx; opacity: 0.9; margin-top: 12rpx; }
+
+.menu-card { padding: 8rpx 28rpx; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 28rpx 0;
+  border-bottom: 2rpx solid #F3F4F6;
+}
+.menu-item:last-child { border-bottom: none; }
+.menu-icon { font-size: 40rpx; margin-right: 24rpx; width: 60rpx; }
+.menu-name { flex: 1; font-size: 30rpx; }
+.menu-arrow { color: #C0C8D2; font-size: 36rpx; }
+
+.logout-btn {
+  margin: 60rpx 40rpx 0;
+  background: #fff;
+  color: #EF4444;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+}
+.logout-btn::after { border: none; }
+
+.version {
+  text-align: center;
+  color: #C0C8D2;
+  font-size: 22rpx;
+  margin-top: 40rpx;
+}

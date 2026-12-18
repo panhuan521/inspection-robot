@@ -1,0 +1,45 @@
+<!-- 巡检扫码打卡 -->
+<view class="page">
+  <!-- 扫描引导 -->
+  <view class="scan-hero" wx:if="{{!riskPoint}}">
+    <view class="scan-icon" bindtap="onScan">◉</view>
+    <view class="scan-title">扫描风险点二维码</view>
+    <view class="scan-desc">点击上方图标调起相机，对准风险点张贴的二维码进行现场巡检打卡</view>
+
+    <!-- 手动输入备用 -->
+    <view class="manual-box">
+      <input placeholder="或手动输入二维码内容" value="{{qrContent}}" bindinput="onQrInput"
+             confirm-type="done" bindconfirm="onManualScan" />
+      <view class="manual-btn" bindtap="onManualScan">打卡</view>
+    </view>
+  </view>
+
+  <!-- 打卡表单 -->
+  <view class="card" wx:if="{{!riskPoint}}">
+    <view class="form-item">
+      <text class="form-label">巡检结果</text>
+      <picker range="{{checkResults}}" bindchange="onResultChange">
+        <view class="form-value">{{checkResults[checkResultIndex]}}</view>
+      </picker>
+    </view>
+    <view class="form-item">
+      <text class="form-label">现场备注</text>
+      <input class="form-input" placeholder="填写现场情况（可选）" value="{{description}}" bindinput="onDescInput" />
+    </view>
+  </view>
+
+  <!-- 打卡成功展示 -->
+  <view class="card success-card" wx:if="{{riskPoint}}">
+    <view class="success-icon">✓</view>
+    <view class="success-title">巡检打卡成功</view>
+    <view class="info-row"><text class="label">风险地点</text>
+      <text class="value">{{riskPoint.name}}</text></view>
+    <view class="info-row"><text class="label">编码</text>
+      <text class="value">{{riskPoint.code}}</text></view>
+    <view class="info-row"><text class="label">位置</text>
+      <text class="value">{{riskPoint.location || '-'}}</text></view>
+    <view class="info-row"><text class="label">风险等级</text>
+      <text class="value">{{riskPoint.risk_level}}</text></view>
+    <button class="btn-primary" bindtap="onDone">完成</button>
+  </view>
+</view>

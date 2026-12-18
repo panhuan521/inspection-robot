@@ -1,0 +1,43 @@
+<!-- 隐患上报表单 -->
+<view class="page">
+  <!-- 现场图片 -->
+  <view class="card">
+    <view class="edit-label">现场照片 <text class="tip">（{{images.length}}/3，可拍照或相册选择）</text></view>
+    <view class="img-grid">
+      <view class="img-item" wx:for="{{images}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" class="img" />
+        <view class="img-del" data-idx="{{index}}" bindtap="onRemoveImage">×</view>
+      </view>
+      <view class="img-add" bindtap="onChooseImage" wx:if="{{images.length < 3}}">＋</view>
+    </view>
+  </view>
+
+  <!-- 隐患信息 -->
+  <view class="card">
+    <view class="form-item">
+      <text class="form-label">隐患标题</text>
+      <input class="form-input" placeholder="请输入标题（可选）" value="{{title}}" bindinput="onTitleInput" />
+    </view>
+    <view class="form-item form-item-col">
+      <text class="form-label">隐患描述</text>
+      <textarea class="form-textarea" placeholder="请描述隐患情况（必填）"
+                value="{{description}}" bindinput="onDescInput" />
+    </view>
+    <picker class="form-item" range="{{hazardTypes}}" bindchange="onTypeChange">
+      <view class="form-label">隐患类型</view>
+      <view class="form-value {{hazardType ? '' : 'form-placeholder'}}">{{hazardType || '请选择'}}</view>
+    </picker>
+    <picker class="form-item" range="{{riskLevels}}" bindchange="onLevelChange">
+      <view class="form-label">风险等级</view>
+      <view class="form-value">{{riskLevel}}</view>
+    </picker>
+    <picker class="form-item" range="{{riskPoints}}" range-key="name" bindchange="onRiskPointChange">
+      <view class="form-label">风险地点</view>
+      <view class="form-value {{riskPointId ? '' : 'form-placeholder'}}">{{riskPointText || '请选择'}}</view>
+    </picker>
+  </view>
+
+  <button class="btn-primary submit-btn" bindtap="onSubmit"
+          disabled="{{submitting}}">{{submitting ? '提交中...' : '提交上报'}}</button>
+  <view class="tip-note" wx:if="{{aiRecordId}}">本次上报来源于 AI 识别结果，可修改后提交</view>
+</view>

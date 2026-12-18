@@ -1,0 +1,66 @@
+<!-- 首页 -->
+<view class="page">
+
+  <!-- 顶部欢迎栏 -->
+  <view class="banner">
+    <view class="banner-left">
+      <view class="hello">{{user && user.real_name ? user.real_name + '，您好' : '欢迎使用'}}</view>
+      <view class="sub">安全生产 · 隐患排查 · 人人参与</view>
+    </view>
+    <view class="banner-avatar" wx:if="{{user && user.avatar}}">
+      <image src="{{user.avatar}}" mode="aspectFill" />
+    </view>
+    <view class="banner-avatar banner-avatar-text" wx:else>
+      {{user && user.real_name ? user.real_name[0] : '安'}}
+    </view>
+  </view>
+
+  <!-- 数据统计卡片 -->
+  <view class="stats-row">
+    <view class="stat-card stat-blue">
+      <view class="stat-num">{{stats.risk_point_count}}</view>
+      <view class="stat-name">风险点</view>
+    </view>
+    <view class="stat-card stat-orange">
+      <view class="stat-num">{{stats.danger_source_count}}</view>
+      <view class="stat-name">危险源</view>
+    </view>
+    <view class="stat-card stat-red">
+      <view class="stat-num">{{stats.pending_hazard_count}}</view>
+      <view class="stat-name">待办隐患</view>
+    </view>
+    <view class="stat-card stat-green">
+      <view class="stat-num">{{stats.my_hazard_count}}</view>
+      <view class="stat-name">随手拍</view>
+    </view>
+  </view>
+
+  <!-- 快捷功能区 -->
+  <view class="card quick-card">
+    <view class="quick-title">快捷功能区</view>
+    <view class="quick-grid">
+      <view class="quick-item" wx:for="{{quickActions}}" wx:key="id"
+            data-url="{{item.url}}" bindtap="onQuickTap">
+        <view class="quick-icon">{{item.icon}}</view>
+        <view class="quick-name">{{item.name}}</view>
+        <view class="quick-desc">{{item.desc}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 更多服务 -->
+  <view class="section-title">更多服务</view>
+  <view class="card service-card">
+    <view class="service-item" wx:for="{{moreServices}}" wx:key="id"
+          data-url="{{item.url}}" bindtap="onMoreTap">
+      <view class="service-icon">{{item.icon}}</view>
+      <view class="service-info">
+        <view class="service-name">{{item.name}}</view>
+        <view class="service-desc">{{item.desc}}</view>
+      </view>
+      <view class="service-arrow">›</view>
+    </view>
+  </view>
+
+  <view class="footer-tip">巡检机器人 · 隐患排查管理系统</view>
+</view>

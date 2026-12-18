@@ -1,0 +1,49 @@
+/* 登录样式 */
+.login-page {
+  min-height: 100vh;
+  background: #fff;
+  padding: 0 60rpx;
+}
+.logo { text-align: center; padding-top: 140rpx; }
+.logo-icon {
+  width: 140rpx; height: 140rpx;
+  margin: 0 auto;
+  background: linear-gradient(135deg, #2B7FFF, #4D9BFF);
+  color: #fff;
+  border-radius: 36rpx;
+  font-size: 72rpx;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12rpx 30rpx rgba(43,127,255,0.3);
+}
+.logo-name { font-size: 44rpx; font-weight: 700; margin-top: 28rpx; color: #1F2937; }
+.logo-desc { font-size: 24rpx; color: #9CA3AF; margin-top: 12rpx; }
+
+.login-form { margin-top: 90rpx; }
+.input-box {
+  display: flex;
+  align-items: center;
+  border-bottom: 2rpx solid #E5E7EB;
+  padding: 26rpx 0;
+  margin-bottom: 40rpx;
+}
+.input-label { width: 100rpx; color: #4B5563; font-size: 28rpx; }
+.input-box input { flex: 1; font-size: 30rpx; }
+
+.login-btn { margin-top: 20rpx; }
+.wechat-btn {
+  margin-top: 30rpx;
+  background: #07C160;
+  color: #fff;
+  border-radius: 44rpx;
+  font-size: 30rpx;
+  line-height: 2.6;
+}
+.wechat-btn::after { border: none; }
+.tip {
+  text-align: center;
+  color: #9CA3AF;
+  font-size: 22rpx;
+  margin-top: 60rpx;
+  line-height: 1.8;
+}

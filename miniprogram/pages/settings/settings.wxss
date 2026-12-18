@@ -1,0 +1,31 @@
+/* 设置样式 */
+.page { padding-bottom: 60rpx; }
+
+.user-card { display: flex; align-items: center; }
+.avatar {
+  width: 100rpx; height: 100rpx; border-radius: 50%;
+  background: #2B7FFF; color: #fff; font-size: 44rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+.user-info { margin-left: 24rpx; }
+.user-name { font-size: 34rpx; font-weight: 600; }
+.user-meta { font-size: 24rpx; color: #9CA3AF; margin-top: 8rpx; }
+
+.menu-card { padding: 0 28rpx; }
+.menu-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 30rpx 0; font-size: 30rpx;
+  border-bottom: 2rpx solid #F3F4F6;
+}
+.menu-item:last-child { border-bottom: none; }
+.arrow { color: #9CA3AF; }
+.logout-text { color: #EF4444; }
+
+.pwd-form { padding: 20rpx 0 10rpx; }
+.pwd-input {
+  background: #F9FAFB; border-radius: 12rpx; padding: 20rpx;
+  font-size: 28rpx; margin-bottom: 16rpx;
+}
+.pwd-btn { margin-top: 10rpx; }
+
+.version { text-align: center; color: #C0C8D2; font-size: 22rpx; margin-top: 60rpx; }

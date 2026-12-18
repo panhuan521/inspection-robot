@@ -1,0 +1,15 @@
+/* 意见反馈样式 */
+.page { padding-bottom: 60rpx; }
+
+.form-label { font-size: 28rpx; font-weight: 500; margin-bottom: 16rpx; }
+.contact-label { margin-top: 30rpx; }
+.textarea {
+  width: 100%; height: 280rpx; background: #F9FAFB;
+  border-radius: 12rpx; padding: 20rpx; font-size: 28rpx;
+}
+.count { text-align: right; font-size: 22rpx; color: #9CA3AF; margin-top: 8rpx; }
+.input {
+  background: #F9FAFB; border-radius: 12rpx; padding: 20rpx;
+  font-size: 28rpx;
+}
+.submit-btn { margin: 40rpx 24rpx 0; }

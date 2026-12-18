@@ -1,0 +1,144 @@
+<!-- 隐患详情 -->
+<view class="page" wx:if="{{hazard}}">
+  <!-- 头部卡片 -->
+  <view class="card head-card">
+    <view class="head-row">
+      <text class="hazard-no">{{hazard.hazard_no}}</text>
+      <text class="tag {{statusClass}}">{{hazard.status}}</text>
+    </view>
+    <view class="title">{{hazard.title}}</view>
+    <view class="tags-row">
+      <text class="tag tag-gray">{{hazard.hazard_type || '未分类'}}</text>
+      <text class="tag {{levelClass}}">{{hazard.risk_level}}</text>
+      <text class="tag tag-gray">{{hazard.source}}</text>
+    </view>
+  </view>
+
+  <!-- 基本信息 -->
+  <view class="section-title">基本信息</view>
+  <view class="card">
+    <view class="info-row"><text class="label">风险地点</text>
+      <text class="value">{{hazard.risk_point.name || '未关联'}}</text></view>
+    <view class="info-row"><text class="label">上报人</text>
+      <text class="value">{{hazard.reporter.real_name || ''}}</text></view>
+    <view class="info-row"><text class="label">上报时间</text>
+      <text class="value">{{hazard.reportTime || hazard.created_at}}</text></view>
+    <view class="info-row info-desc"><text class="label">隐患描述</text>
+      <text class="value desc">{{hazard.description || '暂无描述'}}</text></view>
+  </view>
+
+  <!-- 现场图片 -->
+  <view class="section-title" wx:if="{{images.length > 0}}">现场图片</view>
+  <view class="card img-grid" wx:if="{{images.length > 0}}">
+    <image wx:for="{{images}}" wx:key="*this" src="{{item}}"
+           data-src="{{item}}" data-urls="{{imagesUrls}}"
+           bindtap="onPreview" mode="aspectFill" class="img-item" />
+  </view>
+
+  <!-- 整改信息 -->
+  <view class="section-title" wx:if="{{hazard.rectifier || hazard.rectify_measures}}">整改信息</view>
+  <view class="card" wx:if="{{hazard.rectifier || hazard.rectify_measures}}">
+    <view class="info-row" wx:if="{{hazard.rectifier}}"><text class="label">整改负责人</text>
+      <text class="value">{{hazard.rectifier.real_name}}</text></view>
+    <view class="info-row" wx:if="{{hazard.rectify_deadline}}"><text class="label">整改期限</text>
+      <text class="value">{{hazard.rectify_deadline}}</text></view>
+    <view class="info-row" wx:if="{{hazard.rectify_start_time}}"><text class="label">开始时间</text>
+      <text class="value">{{hazard.rectify_start_time}}</text></view>
+    <view class="info-row" wx:if="{{hazard.rectify_finish_time}}"><text class="label">完成时间</text>
+      <text class="value">{{hazard.rectify_finish_time}}</text></view>
+    <view class="info-row info-desc" wx:if="{{hazard.rectify_measures}}"><text class="label">整改措施</text>
+      <text class="value desc">{{hazard.rectify_measures}}</text></view>
+    <view class="info-row info-desc" wx:if="{{hazard.audit_remark}}"><text class="label">审核意见</text>
+      <text class="value desc">{{hazard.audit_remark}}</text></view>
+    <view class="info-row info-desc" wx:if="{{hazard.verify_remark}}"><text class="label">验收意见</text>
+      <text class="value desc">{{hazard.verify_remark}}</text></view>
+  </view>
+
+  <!-- 整改图片 -->
+  <view class="section-title" wx:if="{{rectifyImages.length > 0}}">整改图片</view>
+  <view class="card img-grid" wx:if="{{rectifyImages.length > 0}}">
+    <image wx:for="{{rectifyImages}}" wx:key="*this" src="{{item}}"
+           data-src="{{item}}" data-urls="{{rectifyImagesUrls}}"
+           bindtap="onPreview" mode="aspectFill" class="img-item" />
+  </view>
+
+  <!-- 处理流程 -->
+  <view class="section-title">处理流程</view>
+  <view class="card">
+    <view class="timeline" wx:if="{{processes.length > 0}}">
+      <view class="tl-item" wx:for="{{processes}}" wx:key="id">
+        <view class="tl-dot"></view>
+        <view class="tl-body">
+          <view class="tl-head">
+            <text class="tl-action">{{item.action}}</text>
+            <text class="tl-user">{{item.user}}</text>
+            <text class="tl-time">{{item.time}}</text>
+          </view>
+          <view class="tl-remark" wx:if="{{item.remark}}">{{item.remark}}</view>
+        </view>
+      </view>
+    </view>
+    <view class="empty" wx:else>暂无处理记录</view>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="action-bar" wx:if="{{showAudit || showAssign || showRectifyStart || showRectifyFinish || showVerify}}">
+    <button wx:if="{{showAudit}}" class="btn-action btn-green" bindtap="onAudit">审核通过</button>
+    <button wx:if="{{showReject}}" class="btn-action btn-orange" bindtap="onReject">审核驳回</button>
+    <button wx:if="{{showAssign}}" class="btn-action btn-blue" bindtap="onAssign">分配整改</button>
+    <button wx:if="{{showRectifyStart}}" class="btn-action btn-green" bindtap="onRectifyStart">开始整改</button>
+    <button wx:if="{{showRectifyFinish}}" class="btn-action btn-blue" bindtap="onRectifyFinish">提交整改完成</button>
+    <button wx:if="{{showVerify}}" class="btn-action btn-green" bindtap="onVerify">验收销号</button>
+  </view>
+  <view class="bar-placeholder" wx:if="{{showAudit || showAssign || showRectifyStart || showRectifyFinish || showVerify}}"></view>
+
+  <!-- 操作弹窗 -->
+  <view class="mask" wx:if="{{showAction}}" bindtap="onCloseAction">
+    <view class="popup" catchtap="">
+      <view class="popup-title">{{actionTitle}}</view>
+
+      <!-- 审核 / 验收 -->
+      <view class="form-item" wx:if="{{actionType === 'audit' || actionType === 'verify'}}">
+        <text class="form-label">处理意见</text>
+        <input class="form-input" placeholder="请输入意见（驳回时必填）"
+               value="{{remark}}" bindinput="onRemarkInput" />
+      </view>
+
+      <!-- 分配整改 -->
+      <block wx:if="{{actionType === 'assign'}}">
+        <picker class="form-item" range="{{assignUsers}}" range-key="real_name" bindchange="onAssignUserChange">
+          <view class="form-label">整改负责人</view>
+          <view class="form-value {{assignUserId ? '' : 'form-placeholder'}}">
+            {{assignUserText || '请选择负责人'}}
+          </view>
+        </picker>
+        <view class="form-item">
+          <text class="form-label">备注</text>
+          <input class="form-input" placeholder="可选" value="{{remark}}" bindinput="onRemarkInput" />
+        </view>
+      </block>
+
+      <!-- 提交整改完成 -->
+      <block wx:if="{{actionType === 'rectify'}}">
+        <view class="form-item form-item-col">
+          <text class="form-label">整改措施</text>
+          <textarea class="form-textarea" placeholder="请填写整改措施（必填）"
+                    value="{{rectifyMeasures}}" bindinput="onMeasuresInput" />
+        </view>
+        <view class="rectify-img-row">
+          <view class="rectify-img" wx:for="{{rectifyFiles}}" wx:key="*this">
+            <image src="{{item}}" mode="aspectFill" class="rectify-img-item" />
+          </view>
+          <view class="rectify-add" bindtap="onChooseRectifyImg">＋</view>
+        </view>
+        <view class="form-item">
+          <text class="form-label">备注</text>
+          <input class="form-input" placeholder="可选" value="{{remark}}" bindinput="onRemarkInput" />
+        </view>
+      </block>
+
+      <button class="btn-primary popup-submit" bindtap="onActionSubmit">确认提交</button>
+    </view>
+  </view>
+</view>
+<view class="empty page" wx:else>加载中...</view>

@@ -1,0 +1,72 @@
+/* 随手拍样式 */
+.page { padding-bottom: 40rpx; }
+
+.camera-box {
+  height: 320rpx;
+  background: #F0F6FF;
+  border: 4rpx dashed #9CC0F5;
+  border-radius: 20rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #2B7FFF;
+}
+.camera-icon { font-size: 90rpx; }
+.camera-text { font-size: 26rpx; color: #6B8FCC; margin-top: 16rpx; }
+
+.img-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 20rpx;
+}
+.img-item {
+  width: 200rpx; height: 200rpx;
+  margin: 0 16rpx 16rpx 0;
+  border-radius: 12rpx;
+  overflow: hidden;
+  position: relative;
+}
+.img-item image { width: 100%; height: 100%; }
+.img-del {
+  position: absolute; right: 0; top: 0;
+  width: 48rpx; height: 48rpx;
+  background: rgba(0,0,0,0.5);
+  color: #fff; text-align: center; line-height: 44rpx;
+  font-size: 32rpx;
+}
+.img-add {
+  border: 2rpx dashed #C0C8D2;
+  color: #9CA3AF;
+  font-size: 60rpx;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.form-item-top { align-items: flex-start; }
+.desc-input {
+  flex: 1;
+  min-height: 140rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+.submit-btn { margin-top: 40rpx; }
+
+/* 记录列表 */
+.list-card { padding: 8rpx 28rpx; }
+.hazard-item {
+  padding: 26rpx 0;
+  border-bottom: 2rpx solid #F3F4F6;
+}
+.hazard-item:last-child { border-bottom: none; }
+.hazard-top { display: flex; align-items: center; }
+.hazard-title {
+  flex: 1;
+  font-size: 30rpx;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hazard-meta { font-size: 22rpx; color: #9CA3AF; margin-top: 10rpx; }
+.dot { margin: 0 10rpx; }

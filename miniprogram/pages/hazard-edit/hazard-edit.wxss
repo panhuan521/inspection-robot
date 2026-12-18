@@ -1,0 +1,34 @@
+/* 隐患上报表单样式 */
+.page { padding-bottom: 60rpx; }
+
+.edit-label { font-size: 28rpx; font-weight: 500; margin-bottom: 20rpx; }
+.tip { font-size: 22rpx; color: #9CA3AF; font-weight: normal; }
+
+.img-grid { display: flex; flex-wrap: wrap; }
+.img-item { width: 180rpx; height: 180rpx; margin-right: 16rpx; position: relative; }
+.img { width: 100%; height: 100%; border-radius: 12rpx; }
+.img-del {
+  position: absolute; right: -12rpx; top: -12rpx;
+  width: 40rpx; height: 40rpx; border-radius: 50%;
+  background: rgba(0,0,0,0.6); color: #fff;
+  font-size: 26rpx; display: flex; align-items: center;
+  justify-content: center;
+}
+.img-add {
+  width: 180rpx; height: 180rpx; border: 2rpx dashed #D1D5DB;
+  border-radius: 12rpx; display: flex; align-items: center;
+  justify-content: center; font-size: 64rpx; color: #9CA3AF;
+}
+
+.form-item-col { flex-direction: column; align-items: stretch; }
+.form-item-col .form-label { width: auto; margin-bottom: 12rpx; }
+.form-textarea {
+  width: 100%; height: 200rpx; background: #F9FAFB;
+  border-radius: 12rpx; padding: 20rpx; font-size: 28rpx;
+}
+
+.submit-btn { margin: 40rpx 24rpx 0; }
+.tip-note {
+  text-align: center; color: #2B7FFF; font-size: 24rpx;
+  margin-top: 24rpx;
+}

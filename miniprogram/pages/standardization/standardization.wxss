@@ -1,0 +1,39 @@
+/* 标化建设样式 */
+.page { padding-bottom: 40rpx; }
+
+.search-box {
+  display: flex; align-items: center; margin: 24rpx;
+  background: #fff; border-radius: 44rpx; padding: 10rpx 16rpx 10rpx 32rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
+}
+.search-box input { flex: 1; font-size: 28rpx; }
+.search-btn {
+  background: #2B7FFF; color: #fff; font-size: 26rpx;
+  padding: 12rpx 36rpx; border-radius: 36rpx;
+}
+
+.tabs { white-space: nowrap; padding: 8rpx 24rpx; }
+.tab {
+  display: inline-block; padding: 12rpx 32rpx; margin-right: 16rpx;
+  background: #fff; color: #4B5563; border-radius: 32rpx; font-size: 26rpx;
+}
+.tab-active { background: #2B7FFF; color: #fff; font-weight: 500; }
+
+.doc-card { display: flex; align-items: center; }
+.doc-icon {
+  width: 84rpx; height: 84rpx; border-radius: 12rpx;
+  background: #E8F1FF; color: #2B7FFF; font-size: 22rpx; font-weight: 600;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.doc-info { flex: 1; margin-left: 20rpx; min-width: 0; }
+.doc-title {
+  font-size: 28rpx; font-weight: 500; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.doc-meta { font-size: 22rpx; color: #9CA3AF; margin-top: 6rpx; }
+.dot { margin: 0 8rpx; }
+.doc-download {
+  color: #2B7FFF; font-size: 26rpx; flex-shrink: 0;
+  padding: 10rpx 24rpx; border: 2rpx solid #2B7FFF; border-radius: 32rpx;
+}
