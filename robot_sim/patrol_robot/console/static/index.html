@@ -39,11 +39,23 @@
   .pill.bad{color:#fca5a5; border-color:#7f1d1d; background:#220c0c}
   .pill.warn{color:#fcd34d; border-color:#78350f; background:#221605}
   #clock{font-family:Consolas,monospace; font-size:14px; color:#9fd8ff; min-width:76px; text-align:center}
-  a.btn-link{
+  a.btn-link, button.btn-link{
     color:#bfe9ff; text-decoration:none; border:1px solid #1e4b6b; background:#0c2336;
     padding:5px 14px; border-radius:6px; font-size:12px; transition:.2s;
+    font-family:inherit; cursor:pointer;
   }
-  a.btn-link:hover{background:#123552; border-color:var(--cyan)}
+  a.btn-link:hover, button.btn-link:hover{background:#123552; border-color:var(--cyan)}
+  #netBanner{
+    display:none; position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:1200;
+    align-items:center; gap:10px; padding:6px 14px; border-radius:8px; font-size:12px;
+    background:#3b1212; color:#fecaca; border:1px solid #b91c1c; box-shadow:0 6px 20px rgba(0,0,0,.5);
+  }
+  #netBanner.show{display:flex}
+  #netBanner button{
+    background:#7f1d1d; color:#fff; border:1px solid #ef4444; border-radius:5px;
+    padding:3px 10px; font-size:12px; cursor:pointer; font-family:inherit;
+  }
+  #netBanner button:hover{background:#991b1b}
   /* ---------------- layout ---------------- */
   main{
     flex:1 1 auto; min-height:0; display:grid; gap:12px; padding:12px 14px 0 14px;
@@ -138,6 +150,12 @@
     overflow:hidden; display:flex; align-items:center; justify-content:center; position:relative;
   }
   .cam-box img{width:100%; height:100%; object-fit:contain; display:block}
+  .src-btn{
+    position:absolute; right:8px; bottom:8px; z-index:2; padding:2px 8px; border-radius:5px;
+    font-size:11px; line-height:1.5; cursor:pointer; font-family:inherit; letter-spacing:0;
+    background:rgba(5,12,22,.78); color:#9fd8ff; border:1px solid #1e4b6b;
+  }
+  .src-btn:hover{background:#123552; border-color:var(--cyan)}
   .cam-box img{filter:saturate(1.28) contrast(1.14) brightness(1.05)}
   .cam-box img.thermal{filter:saturate(1.15) contrast(1.08)}
   .cam-hud{position:absolute; right:8px; top:8px; font-size:11px; padding:2px 8px; border-radius:4px;
@@ -155,6 +173,8 @@
     background:rgba(5,12,22,.72); color:#8fd8ff; border:1px solid #173a55;
   }
   .cam-tag.rec::before{content:"●"; color:#ef4444; margin-right:4px; animation:blink 1s infinite}
+  .cam-tag.snap{color:#fcd34d; border-color:#78350f}
+  .cam-tag.snap::before{content:"◆"; margin-right:4px; color:#fbbf24}
   @keyframes blink{50%{opacity:.2}}
   /* ---------------- tables ---------------- */
   .tbl-wrap{flex:1; min-height:0; overflow-y:auto}
@@ -189,6 +209,7 @@
   .card.expanded .cam-tag{left:14px; top:14px; font-size:13px; padding:4px 12px}
   .card.expanded .cam-hud{right:14px; top:14px; font-size:13px; padding:4px 12px}
   .card.expanded .cam-osd{left:14px; bottom:10px; font-size:13px}
+  .card.expanded .src-btn{right:14px; bottom:10px; font-size:13px; padding:4px 12px}
   .card.expanded .cam-box::after{display:none}
   .card.expanded .cam-box img{filter:saturate(1.12) contrast(1.06) brightness(1.02)}
   .card.expanded .cam-box img.thermal{filter:saturate(1.1) contrast(1.04)}
@@ -209,9 +230,11 @@
     <span class="pill" id="modePill">模式 --</span>
     <span class="pill" id="camPill">相机 --</span>
     <span id="clock">--:--:--</span>
+    <button class="btn-link" id="srcBtn" type="button" title="切换主/备数据源">⇄ 换源</button>
     <a class="btn-link" id="reportLink" href="#" target="_blank">巡检报告 ↗</a>
   </div>
 </header>
+<div id="netBanner"><span id="netBannerText">监控后端无响应，正在尝试备用源…</span><button id="netBannerBtn" type="button">立即换源</button></div>
 
 <main>
   <!-- 左列：任务状态 + 事件 -->
@@ -267,8 +290,9 @@
       <div class="cam-box">
         <img id="camImg" alt="">
         <div class="off" id="camOff">等待视频流…</div>
-        <span class="cam-tag rec">RGB 实时</span>
+        <span class="cam-tag rec" id="camTag">RGB 实时</span>
         <span class="cam-hud" id="camHud">-- fps</span>
+        <button class="src-btn" id="camSrcBtn" type="button">⇄ 快照换源</button>
         <span class="cam-osd" id="camOsd">CAM-01 · --:--:--</span>
       </div>
     </div>
@@ -277,8 +301,9 @@
       <div class="cam-box">
         <img id="therImg" class="thermal" alt="">
         <div class="off" id="therOff">等待热像流…</div>
-        <span class="cam-tag rec">IR 热成像</span>
+        <span class="cam-tag rec" id="therTag">IR 热成像</span>
         <span class="cam-hud" id="therHud">-- fps</span>
+        <button class="src-btn" id="therSrcBtn" type="button">⇄ 快照换源</button>
       </div>
     </div>
   </section>
@@ -307,7 +332,22 @@
 </div>
 
 <script>
-const API = "";
+/* ==================== 数据源（当前入口 / 本地自定义源） ==================== */
+const PAGE_ORIGIN = (/^https?:$/.test(location.protocol)) ? location.origin : "";
+let CUSTOM_ORIGINS = [];
+try{
+  const _raw = JSON.parse(localStorage.getItem("patrol_api_sources") || "[]");
+  if(Array.isArray(_raw)) CUSTOM_ORIGINS = _raw.filter(v => typeof v === "string" && /^https?:\/\//.test(v));
+}catch(e){}
+const SOURCE_CANDIDATES = [PAGE_ORIGIN, ...CUSTOM_ORIGINS].filter((v, i, a) => v && a.indexOf(v) === i);
+let API = PAGE_ORIGIN || SOURCE_CANDIDATES[0] || "";
+try{
+  const _savedSrc = (localStorage.getItem("patrol_api_src") || "").toLowerCase();
+  if(!PAGE_ORIGIN){
+    const _hit = SOURCE_CANDIDATES.find(u => u.toLowerCase() === _savedSrc);
+    if(_hit) API = _hit;
+  }
+}catch(e){}
 /* ==================== 常量：巡检点位（与 mission.yaml 保持一致） ==================== */
 const DOCK = {id:"DOCK", name:"充电桩", x:0.0, y:0.0};
 const POINTS = [
@@ -341,7 +381,9 @@ setInterval(()=>{
 /* ==================== 地图加载 ==================== */
 async function loadMapMeta(){
   try{
-    const r = await fetch(API + "/api/map/meta"); const j = await r.json();
+    const r = await fetchT(API + "/api/map/meta", 4000);
+    if(!r.ok) return;
+    const j = await r.json();
     if(!j.ready) return;
     const changed = !S.mapMeta || S.mapMeta.width!==j.width || S.mapMeta.height!==j.height
                     || S.mapMeta.origin.x!==j.origin.x || S.mapMeta.origin.y!==j.origin.y;
@@ -358,23 +400,87 @@ loadMapMeta();
 
 /* ==================== 状态轮询 ==================== */
 let _stateOkAt = Date.now();
+let _stateFail = 0, _stateOkStreak = 0;
+let _switching = false, _lastSwitchTry = 0;
+
 async function fetchT(url, ms){
   const ctl = new AbortController();
   const t = setTimeout(()=>ctl.abort(), ms || 6000);
-  try{ return await fetch(url, {signal: ctl.signal}); } finally { clearTimeout(t); }
+  try{ return await fetch(url, {signal: ctl.signal, cache: "no-store"}); } finally { clearTimeout(t); }
+}
+async function probeSource(base){
+  try{
+    const r = await fetchT(base + "/api/state", 3000);
+    return r.ok;
+  }catch(e){ return false; }
+}
+function showBanner(text){
+  const b = $("netBanner");
+  if(!b) return;
+  $("netBannerText").textContent = text;
+  b.classList.add("show");
+}
+function hideBanner(){
+  const b = $("netBanner");
+  if(b) b.classList.remove("show");
+}
+async function switchSource(manual){
+  if(_switching) return false;
+  _switching = true;
+  const btn = $("srcBtn");
+  const oldText = btn ? btn.textContent : "";
+  if(btn && manual) btn.textContent = "⇄ 检测中…";
+  try{
+    const others = SOURCE_CANDIDATES.filter(u => u.toLowerCase() !== API.toLowerCase());
+    const order = manual ? others.concat([API]) : others;
+    for(const base of order){
+      if(await probeSource(base)){
+        try{ localStorage.setItem("patrol_api_src", base); }catch(e){}
+        location.href = base + "/?r=" + Date.now() + (location.hash || "");
+        return true;
+      }
+    }
+    if(manual) showBanner("备用源暂时都不可达，请运行「备用刷新-一键修复服务.bat」");
+    return false;
+  }finally{
+    _switching = false;
+    if(btn && manual) btn.textContent = oldText;
+  }
 }
 async function pollState(){
   try{
-    const r = await fetchT(API + "/api/state", 6000); const j = await r.json();
+    const r = await fetchT(API + "/api/state", 6000);
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
     S.state = j;
     _stateOkAt = Date.now();
+    _stateFail = 0;
+    _stateOkStreak++;
+    hideBanner();
     renderHeader(j);
     renderMission(j.mission || {});
-  }catch(e){}
+    maybeRestoreStreams(j);
+  }catch(e){
+    _stateFail++;
+    _stateOkStreak = 0;
+    showBanner("监控后端无响应，正在自动检测备用源…");
+    if(_stateFail >= 2 && Date.now() - _lastSwitchTry > 8000){
+      _lastSwitchTry = Date.now();
+      switchSource(false);
+    }
+  }
   setTimeout(pollState, fsCard === "mapCard" ? 250 : 1200);
 }
 pollState();
-setInterval(()=>{ if(Date.now() - _stateOkAt > 30000){ location.reload(); } }, 5000);
+setInterval(async ()=>{
+  if(Date.now() - _stateOkAt <= 30000 || _switching) return;
+  if(Date.now() - _lastSwitchTry < 10000) return;
+  _lastSwitchTry = Date.now();
+  const ok = await switchSource(false);
+  if(!ok && await probeSource(API)){
+    location.replace(API + "/?r=" + Date.now() + (location.hash || ""));
+  }
+}, 8000);
 
 function renderHeader(j){
   const ros = $("rosPill");
@@ -604,7 +710,7 @@ const esc = s => String(s === null || s === undefined ? "" : s).replace(/[&<>"]/
 
 async function pollRecords(){
   try{
-    const r = await fetch(API + "/api/records?limit=40"); const j = await r.json();
+    const r = await fetchT(API + "/api/records?limit=40", 5000); const j = await r.json();
     const items = j.items || [];
     $("recSub").textContent = items.length + " 条";
     const tb = $("recBody");
@@ -627,7 +733,7 @@ let resolving = false;
 async function pollWorkorders(){
   if(resolving){ setTimeout(pollWorkorders, 1500); return; }
   try{
-    const r = await fetch(API + "/api/workorders?limit=30"); const j = await r.json();
+    const r = await fetchT(API + "/api/workorders?limit=30", 5000); const j = await r.json();
     const items = j.items || [];
     $("woSub").textContent = items.length + " 条";
     const tb = $("woBody");
@@ -662,7 +768,7 @@ async function resolveWO(id){
 
 async function pollEvents(){
   try{
-    const r = await fetch(API + "/api/events?limit=18"); const j = await r.json();
+    const r = await fetchT(API + "/api/events?limit=18", 5000); const j = await r.json();
     const items = (j.items || []);
     const ul = $("events");
     const ev = (S.state.mission || {}).event;
@@ -685,16 +791,127 @@ $("btnStop").onclick = async ()=>{
   await fetch(API + "/api/mission/stop", {method:"POST"});
 };
 
-/* ==================== 视频流（MJPEG） ==================== */
-function attachStream(id, url){
-  const el = $(id);
-  let last = Date.now();
-  el.onload = ()=>{ last = Date.now(); };
-  el.onerror = ()=>{ setTimeout(()=>{ el.src = url + "?r=" + Date.now(); }, 2000); };
+/* ==================== 视频流（MJPEG + 快照兜底） ==================== */
+const STREAM_CFG = {
+  cam:  { img:"camImg",  tag:"camTag",  path:"/api/stream/camera",  snap:"/api/frame/camera.jpg",  live:"RGB 实时",  fallback:"RGB 快照保底" },
+  ther: { img:"therImg", tag:"therTag", path:"/api/stream/thermal", snap:"/api/frame/thermal.jpg", live:"IR 热成像", fallback:"IR 快照保底" },
+};
+const streamState = {
+  cam:  { mode:"mjpeg", gen:0, ctl:null, timer:null, watch:null, fail:0, auto:false, snapAt:0 },
+  ther: { mode:"mjpeg", gen:0, ctl:null, timer:null, watch:null, fail:0, auto:false, snapAt:0 },
+};
+function clearStreamTimers(st){
+  if(st.timer){ clearTimeout(st.timer); st.timer = null; }
+  if(st.watch){ clearInterval(st.watch); st.watch = null; }
+  if(st.ctl){ try{ st.ctl.abort(); }catch(e){} st.ctl = null; }
+}
+function setStreamTag(key){
+  const cfg = STREAM_CFG[key], st = streamState[key];
+  const tag = $(cfg.tag), btn = $(key === "cam" ? "camSrcBtn" : "therSrcBtn");
+  const snap = st.mode === "snapshot";
+  if(tag){
+    tag.textContent = snap ? cfg.fallback : cfg.live;
+    tag.className = "cam-tag" + (snap ? " snap" : " rec");
+  }
+  if(btn){
+    btn.textContent = snap ? "⇄ 切回视频" : "⇄ 快照换源";
+    btn.title = snap ? "当前为快照保底源，点击切回实时视频流" : "当前为实时视频流，点击切换到快照保底源";
+  }
+}
+function showJpeg(el, bytes){
+  const url = URL.createObjectURL(new Blob([bytes], {type:"image/jpeg"}));
+  const prev = el.dataset.objUrl || "";
   el.src = url;
-  setInterval(()=>{
-    if(Date.now() - last > 12000){ el.src = url + "?r=" + Date.now(); last = Date.now(); }
-  }, 4000);
+  el.dataset.objUrl = url;
+  if(prev && prev.indexOf("blob:") === 0) setTimeout(()=>URL.revokeObjectURL(prev), 1200);
+}
+function findJpegMarker(buf, marker, from){
+  for(let i = from || 0; i < buf.length - 1; i++){
+    if(buf[i] === 0xFF && buf[i + 1] === marker) return i;
+  }
+  return -1;
+}
+async function startMjpeg(key){
+  const cfg = STREAM_CFG[key], st = streamState[key], el = $(cfg.img);
+  const gen = ++st.gen;
+  clearStreamTimers(st);
+  st.mode = "mjpeg";
+  setStreamTag(key);
+  let lastFrameAt = Date.now();
+  const ctl = new AbortController(); st.ctl = ctl;
+  st.watch = setInterval(()=>{
+    if(gen !== st.gen){ clearInterval(st.watch); st.watch = null; return; }
+    if(Date.now() - lastFrameAt > 6000){
+      clearInterval(st.watch); st.watch = null;
+      try{ ctl.abort(); }catch(e){}
+      startSnapshot(key, true);
+    }
+  }, 1000);
+  try{
+    const resp = await fetch(API + cfg.path + "?r=" + Date.now(), {cache:"no-store", signal: ctl.signal});
+    if(!resp.ok || !resp.body) throw new Error("stream " + resp.status);
+    const reader = resp.body.getReader();
+    let buf = new Uint8Array(0);
+    while(gen === st.gen){
+      const {value, done} = await reader.read();
+      if(done) break;
+      const merged = new Uint8Array(buf.length + value.length);
+      merged.set(buf); merged.set(value, buf.length);
+      buf = merged;
+      while(gen === st.gen){
+        const s = findJpegMarker(buf, 0xD8);
+        if(s < 0){ if(buf.length > 3) buf = buf.slice(buf.length - 3); break; }
+        const e = findJpegMarker(buf, 0xD9, s + 2);
+        if(e < 0){ if(s > 0) buf = buf.slice(s); break; }
+        const frame = buf.slice(s, e + 2);
+        buf = buf.slice(e + 2);
+        lastFrameAt = Date.now();
+        st.fail = 0;
+        showJpeg(el, frame);
+      }
+    }
+    if(gen === st.gen){ clearInterval(st.watch); st.watch = null; startSnapshot(key, true); }
+  }catch(err){
+    if(gen !== st.gen) return;
+    clearStreamTimers(st);
+    if(ctl.signal.aborted) return;
+    st.fail++;
+    if(st.fail >= 2){ startSnapshot(key, true); }
+    else { st.timer = setTimeout(()=>{ if(gen === st.gen) startMjpeg(key); }, 1200); }
+  }
+}
+function startSnapshot(key, auto){
+  const cfg = STREAM_CFG[key], st = streamState[key], el = $(cfg.img);
+  const gen = ++st.gen;
+  clearStreamTimers(st);
+  st.mode = "snapshot"; st.auto = !!auto; st.snapAt = Date.now(); st.fail = 0;
+  setStreamTag(key);
+  if(el.dataset.objUrl){
+    try{ URL.revokeObjectURL(el.dataset.objUrl); }catch(e){}
+    el.dataset.objUrl = "";
+  }
+  let seq = 0;
+  const tick = ()=>{
+    if(gen !== st.gen) return;
+    el.src = API + cfg.snap + "?t=" + Date.now() + "&n=" + (seq++);
+    st.timer = setTimeout(tick, 350);
+  };
+  tick();
+}
+function toggleStreamSource(key){
+  if(streamState[key].mode === "mjpeg") startSnapshot(key, false);
+  else { streamState[key].fail = 0; startMjpeg(key); }
+}
+function maybeRestoreStreams(j){
+  if(_stateOkStreak < 4) return;
+  const now = Date.now();
+  const cam = streamState.cam, ther = streamState.ther;
+  if(cam.mode === "snapshot" && cam.auto && j.camera_ok && now - cam.snapAt > 12000){
+    cam.fail = 0; startMjpeg("cam");
+  }
+  if(ther.mode === "snapshot" && ther.auto && j.thermal_ok && now - ther.snapAt > 12000){
+    ther.fail = 0; startMjpeg("ther");
+  }
 }
 setInterval(()=>{
   const d = new Date();
@@ -719,7 +936,7 @@ document.querySelectorAll(".fs-btn").forEach(b=>{
 document.addEventListener("keydown", (e)=>{ if(e.key === "Escape" && fsCard) setFullscreen(null); });
 document.querySelectorAll("#mapCard, #camCard, #therCard").forEach(card=>{
   card.addEventListener("dblclick", (e)=>{
-    if(e.target.closest(".fs-btn")) return;
+    if(e.target.closest(".fs-btn, .src-btn")) return;
     toggleFullscreen(card.id);
   });
 });
@@ -728,8 +945,13 @@ if(window.ResizeObserver){ new ResizeObserver(()=>{ S.needResize = true; }).obse
 const _fsHash = (location.hash.match(/fs=(mapCard|camCard|therCard)/) || [])[1];
 if(_fsHash) setFullscreen(_fsHash);
 
-attachStream("camImg", API + "/api/stream/camera");
-attachStream("therImg", API + "/api/stream/thermal");
+$("camSrcBtn").onclick = (e)=>{ e.stopPropagation(); toggleStreamSource("cam"); };
+$("therSrcBtn").onclick = (e)=>{ e.stopPropagation(); toggleStreamSource("ther"); };
+$("srcBtn").title = "当前源：" + API + "（点击切换主/备源并刷新）";
+$("srcBtn").onclick = ()=>{ _lastSwitchTry = Date.now(); switchSource(true); };
+$("netBannerBtn").onclick = ()=>{ _lastSwitchTry = Date.now(); switchSource(true); };
+startMjpeg("cam");
+startMjpeg("ther");
 </script>
 </body>
 </html>

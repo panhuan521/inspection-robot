@@ -1,0 +1,6 @@
+[Unit]
+Description=Patrol robot stack health watchdog
+
+[Service]
+Type=oneshot
+ExecStart=%h/patrol_robot/scripts/watchdog.sh

@@ -284,7 +284,8 @@ def on_startup():
 
 @app.get("/")
 async def index():
-    return FileResponse(os.path.join(BASE_DIR, "static", "index.html"))
+    return FileResponse(os.path.join(BASE_DIR, "static", "index.html"),
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/state")
@@ -342,7 +343,8 @@ def _mjpeg(getter):
                 yield (b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " +
                        str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n")
             time.sleep(0.08)
-    return StreamingResponse(gen(), media_type="multipart/x-mixed-replace; boundary=frame")
+    return StreamingResponse(gen(), media_type="multipart/x-mixed-replace; boundary=frame",
+                             headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/stream/camera")
@@ -353,6 +355,26 @@ def stream_camera():
 @app.get("/api/stream/thermal")
 def stream_thermal():
     return _mjpeg(lambda: STATE["thermal_jpeg"])
+
+
+@app.get("/api/frame/camera.jpg")
+async def api_frame_camera():
+    with LOCK:
+        jpg = STATE["camera_jpeg"]
+        ts = STATE["camera_ts"]
+    if jpg is None or time.time() - ts > 8.0:
+        return Response(status_code=503, headers={"Cache-Control": "no-store"})
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/frame/thermal.jpg")
+async def api_frame_thermal():
+    with LOCK:
+        jpg = STATE["thermal_jpeg"]
+        ts = STATE["thermal_ts"]
+    if jpg is None or time.time() - ts > 8.0:
+        return Response(status_code=503, headers={"Cache-Control": "no-store"})
+    return Response(content=jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/mission/start")
