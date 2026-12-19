@@ -1,4 +1,6 @@
 #!/bin/sh
+export PYTHONUTF8=1
+export PYTHONIOENCODING=utf-8
 ROOT="$(git rev-parse --show-toplevel)"
 PY=""
 for cand in python3 python py; do
