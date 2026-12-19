@@ -1,0 +1,11 @@
+#!/bin/sh
+ROOT="$(git rev-parse --show-toplevel)"
+PY=""
+for cand in python3 python py; do
+  if command -v "$cand" >/dev/null 2>&1 && "$cand" -c "import sys" >/dev/null 2>&1; then PY="$cand"; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "[隐私检查] 未找到可用的 Python 3，无法执行检查。" >&2
+  exit 1
+fi
+exec "$PY" "$ROOT/scripts/privacy_guard.py" --message-file "$1"

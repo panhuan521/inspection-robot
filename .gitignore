@@ -53,7 +53,11 @@ miniprogram/project.private.config.json
 
 # Local-only private files (keep locally, never upload)
 本地私有配置.bat
+.privacy-denylist
 deploy/run_seed_debug2.py
 deploy/upload_admin.py
 二维码.png
 miniprogram/project.config.local.json
+*.local.*
+local_private/
+本地私有/
