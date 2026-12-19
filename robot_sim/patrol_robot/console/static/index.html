@@ -61,10 +61,10 @@
   }
   .card-title{
     display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700;
-    color:#9fd8ff; letter-spacing:1px; margin-bottom:10px; flex:0 0 auto;
+    color:#9fd8ff; letter-spacing:1px; margin-bottom:10px; flex:0 0 auto; white-space:nowrap;
   }
   .card-title::before{content:""; width:3px; height:13px; border-radius:2px; background:var(--cyan)}
-  .card-title .sub{font-weight:400; color:var(--dim); font-size:11px; margin-left:auto}
+  .card-title .sub{font-weight:400; color:var(--dim); font-size:11px; margin-left:auto; min-width:0; overflow:hidden; text-overflow:ellipsis}
   .col{display:flex; flex-direction:column; gap:12px; min-height:0}
   /* ---------------- mission card ---------------- */
   .state-row{display:flex; align-items:center; justify-content:space-between; margin-bottom:8px}
@@ -115,7 +115,7 @@
   .btn.danger:hover{background:#4c1717}
   .btn.sm{flex:0 0 auto; padding:4px 12px; font-size:12px; letter-spacing:0}
   /* ---------------- events ---------------- */
-  .event-card{flex:1 1 auto; overflow:hidden}
+  .event-card{flex:1 1 0; min-height:0; overflow:hidden}
   #events{list-style:none; overflow-y:auto; flex:1; font-size:12px}
   #events li{padding:5px 2px; border-bottom:1px dashed #182740; color:#b9cbe0; line-height:1.45}
   #events li time{color:#5c7796; font-family:Consolas,monospace; margin-right:6px; font-size:11px}
@@ -177,6 +177,21 @@
   ::-webkit-scrollbar{width:6px; height:6px}
   ::-webkit-scrollbar-thumb{background:#1e3352; border-radius:3px}
   ::-webkit-scrollbar-track{background:transparent}
+  /* ---------------- fullscreen ---------------- */
+  .fs-btn{margin-left:6px; padding:2px 9px; border-radius:5px; font-size:11px; cursor:pointer; background:#0c2336; color:#9fd8ff; border:1px solid #1e4b6b; font-family:inherit; line-height:1.5; flex:0 0 auto; letter-spacing:0}
+  .fs-btn:hover{background:#123552; border-color:var(--cyan)}
+  .card.expanded{position:fixed; inset:0; z-index:1000; border-radius:0; border:none; padding:14px 18px 12px; background:var(--panel); box-shadow:none}
+  .card.expanded .card-title{font-size:18px; margin-bottom:10px}
+  .card.expanded .card-title::before{height:18px; width:4px}
+  .card.expanded .card-title .sub{font-size:12px}
+  .card.expanded .map-info{top:56px; right:30px; font-size:13px; padding:5px 12px}
+  .card.expanded .legend{font-size:12px; gap:18px; margin-top:10px}
+  .card.expanded .cam-tag{left:14px; top:14px; font-size:13px; padding:4px 12px}
+  .card.expanded .cam-hud{right:14px; top:14px; font-size:13px; padding:4px 12px}
+  .card.expanded .cam-osd{left:14px; bottom:10px; font-size:13px}
+  .card.expanded .cam-box::after{display:none}
+  .card.expanded .cam-box img{filter:saturate(1.12) contrast(1.06) brightness(1.02)}
+  .card.expanded .cam-box img.thermal{filter:saturate(1.1) contrast(1.04)}
   @media (max-width:1280px){
     main{grid-template-columns:260px minmax(0,1fr) 300px}
     .bottom{flex-basis:200px}
@@ -230,8 +245,8 @@
   </section>
 
   <!-- 中列：地图 -->
-  <section class="card map-card">
-    <div class="card-title">SLAM 建图与实时定位<span class="sub" id="mapSub">等待地图…</span></div>
+  <section class="card map-card" id="mapCard">
+    <div class="card-title">SLAM 建图与实时定位<span class="sub" id="mapSub">等待地图…</span><button class="fs-btn" data-fs="mapCard">⛶ 全屏</button></div>
     <div class="map-info" id="mapInfo"></div>
     <div id="mapWrap"><canvas id="map" width="760" height="480"></canvas></div>
     <div class="legend">
@@ -247,8 +262,8 @@
 
   <!-- 右列：摄像头 -->
   <section class="col">
-    <div class="card cam-card">
-      <div class="card-title">可见光摄像头<span class="sub" id="camSub">/camera/image_compressed</span></div>
+    <div class="card cam-card" id="camCard">
+      <div class="card-title">可见光摄像头<span class="sub" id="camSub">/camera/image_compressed</span><button class="fs-btn" data-fs="camCard">⛶ 全屏</button></div>
       <div class="cam-box">
         <img id="camImg" alt="">
         <div class="off" id="camOff">等待视频流…</div>
@@ -257,8 +272,8 @@
         <span class="cam-osd" id="camOsd">CAM-01 · --:--:--</span>
       </div>
     </div>
-    <div class="card cam-card">
-      <div class="card-title">红外热成像<span class="sub" id="therSub">/thermal/image_compressed</span></div>
+    <div class="card cam-card" id="therCard">
+      <div class="card-title">红外热成像<span class="sub" id="therSub">/thermal/image_compressed</span><button class="fs-btn" data-fs="therCard">⛶ 全屏</button></div>
       <div class="cam-box">
         <img id="therImg" class="thermal" alt="">
         <div class="off" id="therOff">等待热像流…</div>
@@ -312,7 +327,9 @@ const STATE_CLS = {
 };
 
 /* ==================== 全局状态 ==================== */
-let S = {state:{}, mapReady:false, mapMeta:null, mapImg:null, mapLoadT:0};
+let S = {state:{}, mapReady:false, mapMeta:null, mapImg:null, mapLoadT:0, px:null, needResize:true};
+let bgCv = null, bgDirty = true;
+let fsCard = null;
 const $ = id => document.getElementById(id);
 
 /* ==================== 时钟 ==================== */
@@ -331,7 +348,7 @@ async function loadMapMeta(){
     S.mapMeta = j;
     if(changed || !S.mapImg){
       const img = new Image();
-      img.onload = ()=>{ S.mapImg = img; S.mapReady = true; };
+      img.onload = ()=>{ S.mapImg = img; S.mapReady = true; bgDirty = true; };
       img.src = API + "/api/map/image.png?t=" + Date.now();
     }
   }catch(e){}
@@ -354,7 +371,7 @@ async function pollState(){
     renderHeader(j);
     renderMission(j.mission || {});
   }catch(e){}
-  setTimeout(pollState, 1200);
+  setTimeout(pollState, fsCard === "mapCard" ? 250 : 1200);
 }
 pollState();
 setInterval(()=>{ if(Date.now() - _stateOkAt > 30000){ location.reload(); } }, 5000);
@@ -425,11 +442,42 @@ const cv = $("map"), ctx = cv.getContext("2d");
 function resizeCanvas(){
   if(!S.mapMeta) return;
   const W = S.mapMeta.width, H = S.mapMeta.height;
-  const S_ = Math.max(1, Math.floor(900 / Math.max(W, 1) * 1.0)); // 放大倍数
-  const scale = Math.min(900 / W, 560 / H);
-  cv.width = Math.round(W * scale);
-  cv.height = Math.round(H * scale);
+  const wrap = $("mapWrap");
+  const cw = Math.max(200, (wrap.clientWidth || 760) - 10);
+  const ch = Math.max(140, (wrap.clientHeight || 480) - 10);
+  const scale = Math.min(cw / W, ch / H);
+  cv.width = Math.max(1, Math.round(W * scale));
+  cv.height = Math.max(1, Math.round(H * scale));
   S.px = {sx: cv.width / W, sy: cv.height / H, W, H};
+  S.needResize = false;
+  bgDirty = true;
+}
+function buildBackground(){
+  if(!S.mapMeta || !S.mapImg || !S.px) return;
+  if(!bgCv) bgCv = document.createElement("canvas");
+  bgCv.width = cv.width; bgCv.height = cv.height;
+  const b = bgCv.getContext("2d");
+  // 地图底图（上下翻转）
+  b.save();
+  b.translate(0, cv.height);
+  b.scale(1, -1);
+  b.imageSmoothingEnabled = false;
+  b.drawImage(S.mapImg, 0, 0, cv.width, cv.height);
+  b.restore();
+  // 网格
+  b.strokeStyle = "rgba(60,110,170,.12)"; b.lineWidth = 1;
+  const m = S.mapMeta, p = S.px, stepM = 2.0;
+  const x0 = Math.ceil(m.origin.x / stepM) * stepM;
+  for(let wx = x0; wx < m.origin.x + m.width * m.resolution; wx += stepM){
+    const cx = (wx - m.origin.x) / m.resolution * p.sx;
+    b.beginPath(); b.moveTo(cx, 0); b.lineTo(cx, cv.height); b.stroke();
+  }
+  const y0 = Math.ceil(m.origin.y / stepM) * stepM;
+  for(let wy = y0; wy < m.origin.y + m.height * m.resolution; wy += stepM){
+    const cy = (m.height - (wy - m.origin.y) / m.resolution) * p.sy;
+    b.beginPath(); b.moveTo(0, cy); b.lineTo(cv.width, cy); b.stroke();
+  }
+  bgDirty = false;
 }
 function w2c(wx, wy){
   const m = S.mapMeta, p = S.px;
@@ -439,33 +487,22 @@ function w2c(wx, wy){
   return [px, py];
 }
 
-function drawMap(){
+let _lastMapDraw = 0, _lastMapTs = 0;
+function drawMap(ts){
   requestAnimationFrame(drawMap);
   if(!S.mapMeta || !S.mapImg){ return; }
-  if(!S.px || S.px.W !== S.mapMeta.width) resizeCanvas();
+  const now = ts || performance.now();
+  if(now - _lastMapDraw < 30){ return; }
+  _lastMapDraw = now;
+  const dt = Math.min(0.1, Math.max(0, (now - _lastMapTs) / 1000));
+  _lastMapTs = now;
+  if(!S.px || S.px.W !== S.mapMeta.width || S.needResize) resizeCanvas();
+  if(bgDirty || !bgCv) buildBackground();
   const p = S.px;
+  const m = S.mapMeta;
   ctx.clearRect(0, 0, cv.width, cv.height);
-  // 1. 地图底图（上下翻转）
-  ctx.save();
-  ctx.translate(0, cv.height);
-  ctx.scale(1, -1);
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(S.mapImg, 0, 0, cv.width, cv.height);
-  ctx.restore();
-
-  // 网格
-  ctx.strokeStyle = "rgba(60,110,170,.12)"; ctx.lineWidth = 1;
-  const m = S.mapMeta, stepM = 2.0;
-  const x0 = Math.ceil(m.origin.x / stepM) * stepM;
-  for(let wx = x0; wx < m.origin.x + m.width * m.resolution; wx += stepM){
-    const [cx] = w2c(wx, 0);
-    ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, cv.height); ctx.stroke();
-  }
-  const y0 = Math.ceil(m.origin.y / stepM) * stepM;
-  for(let wy = y0; wy < m.origin.y + m.height * m.resolution; wy += stepM){
-    const [, cy] = w2c(0, wy);
-    ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(cv.width, cy); ctx.stroke();
-  }
+  // 1. 地图底图 + 网格（离屏缓存，每帧仅一次 drawImage）
+  if(bgCv) ctx.drawImage(bgCv, 0, 0);
 
   // 2. 激光点
   const scan = S.state.scan || [];
@@ -520,10 +557,21 @@ function drawMap(){
 
   // 5. 机器狗
   const rb = S.state.robot || {x:0, y:0, yaw:0};
-  const [rx, ry] = w2c(rb.x, rb.y);
+  if(!S.smooth) S.smooth = {x: rb.x, y: rb.y, yaw: rb.yaw};
+  const sm = S.smooth;
+  if(Math.hypot(rb.x - sm.x, rb.y - sm.y) > 2.0){
+    sm.x = rb.x; sm.y = rb.y; sm.yaw = rb.yaw;
+  }else{
+    const k = 1 - Math.exp(-dt * 10);
+    sm.x += (rb.x - sm.x) * k;
+    sm.y += (rb.y - sm.y) * k;
+    let dyaw = Math.atan2(Math.sin(rb.yaw - sm.yaw), Math.cos(rb.yaw - sm.yaw));
+    sm.yaw += dyaw * k;
+  }
+  const [rx, ry] = w2c(sm.x, sm.y);
   ctx.save();
   ctx.translate(rx, ry);
-  ctx.rotate(-rb.yaw);
+  ctx.rotate(-sm.yaw);
   // 车体光晕
   const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 26);
   g.addColorStop(0, "rgba(39,211,245,.45)"); g.addColorStop(1, "rgba(39,211,245,0)");
@@ -654,6 +702,32 @@ setInterval(()=>{
   const el = $("camOsd");
   if(el) el.textContent = "CAM-01 " + d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
 }, 1000);const _rl = document.getElementById("reportLink"); if(_rl) _rl.href = API + "/report";
+/* ==================== 区块全屏（地图 / 可见光 / 热像） ==================== */
+const FS_CARDS = ["mapCard", "camCard", "therCard"];
+function setFullscreen(id){
+  FS_CARDS.forEach(c=>{ const el = $(c); if(el) el.classList.toggle("expanded", c === id); });
+  document.querySelectorAll(".fs-btn").forEach(b=>{
+    b.textContent = (b.dataset.fs === id) ? "✕ 退出全屏" : "⛶ 全屏";
+  });
+  fsCard = id;
+  S.needResize = true;
+}
+function toggleFullscreen(id){ setFullscreen(fsCard === id ? null : id); }
+document.querySelectorAll(".fs-btn").forEach(b=>{
+  b.onclick = (e)=>{ e.stopPropagation(); toggleFullscreen(b.dataset.fs); };
+});
+document.addEventListener("keydown", (e)=>{ if(e.key === "Escape" && fsCard) setFullscreen(null); });
+document.querySelectorAll("#mapCard, #camCard, #therCard").forEach(card=>{
+  card.addEventListener("dblclick", (e)=>{
+    if(e.target.closest(".fs-btn")) return;
+    toggleFullscreen(card.id);
+  });
+});
+window.addEventListener("resize", ()=>{ S.needResize = true; });
+if(window.ResizeObserver){ new ResizeObserver(()=>{ S.needResize = true; }).observe($("mapWrap")); }
+const _fsHash = (location.hash.match(/fs=(mapCard|camCard|therCard)/) || [])[1];
+if(_fsHash) setFullscreen(_fsHash);
+
 attachStream("camImg", API + "/api/stream/camera");
 attachStream("therImg", API + "/api/stream/thermal");
 </script>

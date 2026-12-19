@@ -4,7 +4,8 @@
 背景：无 GPU 虚拟机中 Gazebo ogre2 相机传感器渲染极慢（约 3 s/帧），且车体转向后
 视角会异常朝向地面，无法用于实时巡检识别。本节点直接解析 factory.sdf 中的几何体
 （box / cylinder / plane + 材质颜色），以针孔相机模型 + 画家算法在 CPU 上渲染
-640x480 RGB 图像并发布到 /camera/image_compressed（JPEG），供 vision_node 识别与监控大屏显示。
+高分辨率 RGB 图像（默认 960x720）并发布到 /camera/image_compressed（JPEG），
+供 vision_node 识别与监控大屏显示。
 
 渲染输入：/odom（机器人位姿，odom 系原点=出生点/充电桩），换算到世界系后放置相机。
 """
@@ -88,9 +89,9 @@ class VirtualCamera(Node):
         self.declare_parameter("world_file", os.path.join(pkg, "worlds", "factory.sdf"))
         self.declare_parameter("spawn_x", -7.8)
         self.declare_parameter("spawn_y", -4.55)
-        self.declare_parameter("rate", 5.0)
-        self.declare_parameter("width", 640)
-        self.declare_parameter("height", 480)
+        self.declare_parameter("rate", 10.0)
+        self.declare_parameter("width", 960)
+        self.declare_parameter("height", 720)
         self.declare_parameter("hfov", 1.10)
         self.declare_parameter("cam_forward", 0.41)
         self.declare_parameter("cam_height", 0.60)
@@ -348,7 +349,7 @@ class VirtualCamera(Node):
             self._last_img = img
             self._last_t = now
             self._last_pose = self.pose
-        ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 88])
         if not ok:
             return
         msg = CompressedImage()

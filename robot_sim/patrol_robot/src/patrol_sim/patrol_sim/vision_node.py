@@ -25,11 +25,17 @@ import cv2
 import numpy as np
 import rclpy
 import yaml
+
 from ament_index_python.packages import get_package_share_directory
 from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
+
+try:
+    from PIL import Image as PILImage, ImageDraw, ImageFont
+except Exception:
+    PILImage = ImageDraw = ImageFont = None
 
 SEG_MAP = {
     0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc",
@@ -40,6 +46,56 @@ SEG_SAMPLES = {
     "e": (0.12, 0.73), "f": (0.12, 0.27), "g": (0.50, 0.50),
 }
 COLOR_NAMES = {"red": "红", "green": "绿", "yellow": "黄"}
+_FONT_CANDIDATES = (
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+)
+_FONT_CACHE = {}
+
+
+def _load_font(size):
+    if size not in _FONT_CACHE:
+        font = None
+        for path in _FONT_CANDIDATES:
+            if os.path.exists(path):
+                try:
+                    font = ImageFont.truetype(path, size)
+                    break
+                except Exception:
+                    continue
+        if font is None:
+            font = ImageFont.load_default()
+        _FONT_CACHE[size] = font
+    return _FONT_CACHE[size]
+
+
+def draw_label(bgr, text, org, color, size=20):
+    """在抓拍图上绘制中文标注，PIL 不可用时回退到 OpenCV ASCII 文本。"""
+    if PILImage is not None:
+        try:
+            pil = PILImage.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
+            draw = ImageDraw.Draw(pil)
+            font = _load_font(size)
+            rgb = (int(color[2]), int(color[1]), int(color[0]))
+            x, y = int(org[0]), int(org[1])
+            draw.text((x, y), str(text), font=font, fill=rgb, anchor="ls",
+                      stroke_width=2, stroke_fill=(8, 8, 8))
+            bgr[:] = cv2.cvtColor(np.asarray(pil), cv2.COLOR_RGB2BGR)
+            return
+        except Exception:
+            pass
+    ascii_text = "".join(ch for ch in str(text) if ord(ch) < 128).strip()
+    cv2.putText(bgr, ascii_text, org, cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+
+
+def normalize_baseline(bgr):
+    """识别阈值基于 640x480 标定，高分辨率画面先缩放到基线再做识别。"""
+    h, w = bgr.shape[:2]
+    if w == 640 and h == 480:
+        return bgr
+    interp = cv2.INTER_AREA if w > 640 else cv2.INTER_LINEAR
+    return cv2.resize(bgr, (640, 480), interpolation=interp)
 
 
 class VisionNode(Node):
@@ -95,9 +151,9 @@ class VisionNode(Node):
         self.latest_bgr = bgr
         self.valid_seq = self.latest_seq
         self.valid_frames += 1
-        # thermal preview stream (2 Hz max)
+        # thermal preview stream (~5 Hz, every other camera frame)
         now = time.time()
-        if now - self.last_thermal_pub > 0.4:
+        if now - self.last_thermal_pub > 0.15:
             self.last_thermal_pub = now
             self.publish_thermal_view(bgr)
 
@@ -132,17 +188,16 @@ class VisionNode(Node):
         这里仅做显示端的自适应拉伸（2%~99.5% 分位），使画面在无明显热源时
         也能呈现热像对比度，出现热斑时热斑自然饱和到白热。
         """
-        lo = float(np.percentile(temp, 2.0))
-        hi = float(np.percentile(temp, 99.5))
+        sample = temp[::6, ::6]
+        lo = float(np.percentile(sample, 2.0))
+        hi = float(np.percentile(sample, 99.5))
         if hi - lo < 6.0:
             hi = lo + 6.0
-        norm = np.clip((temp - lo) / (hi - lo), 0.0, 1.0)
-        u8 = (norm * 255).astype(np.uint8)
+        u8 = np.clip((temp - lo) * (255.0 / (hi - lo)), 0, 255).astype(np.uint8)
         color = cv2.applyColorMap(u8, cv2.COLORMAP_INFERNO)
         # 冷区抬底：无热源区域呈现深蓝底色而非纯黑，贴近真实热像仪观感
-        cold = (norm < 0.25).astype(np.float32)[:, :, None]
-        base = np.array([46, 22, 8], dtype=np.float32)  # BGR 深蓝
-        return np.clip(color * (1 - cold) + base * cold, 0, 255).astype(np.uint8)
+        color[u8 < 64] = (46, 22, 8)  # BGR 深蓝
+        return color
 
     def publish_thermal_view(self, bgr):
         temp = self.temp_map(bgr)
@@ -237,6 +292,7 @@ class VisionNode(Node):
 
     # ------------------------------------------------------------------ pointer meter
     def inspect_pointer(self, bgr, spec):
+        bgr = normalize_baseline(bgr)
         cfg = self.vcfg["pointer_meter"]
         gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
         blur = cv2.GaussianBlur(gray, (5, 5), 1.2)
@@ -368,8 +424,8 @@ class VisionNode(Node):
         p2 = (int(cx + r * 0.85 * math.cos(ang)), int(cy - r * 0.85 * math.sin(ang)))
         cv2.arrowedLine(annotated, p1, p2, (0, 255, 0), 2, tipLength=0.25)
         color = (0, 0, 255) if status != "normal" else (0, 220, 0)
-        cv2.putText(annotated, f"{spec.get('item_name','')} {value_text} {spec.get('unit','')}",
-                    (max(5, cx - r - 20), max(25, cy - r - 12)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+        draw_label(annotated, f"{spec.get('item_name','')} {value_text} {spec.get('unit','')}",
+                   (max(5, cx - r - 20), max(25, cy - r - 12)), color)
         return ({"item_name": spec.get("item_name", "指针表"), "value": round(value, precision + 1),
                  "value_text": value_text, "unit": spec.get("unit", ""), "status": status,
                  "detail": detail, "confidence": round(conf, 2),
@@ -377,19 +433,28 @@ class VisionNode(Node):
 
     # ------------------------------------------------------------------ digital meter (7-seg OCR)
     def inspect_digital(self, bgr, spec):
+        bgr = normalize_baseline(bgr)
         hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
         v = hsv[:, :, 2]
         dark = (v < 60).astype(np.uint8) * 255
         dark = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
         contours, _ = cv2.findContours(dark, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         disp = None
-        best_area = 0
+        best_key = (-1, 0)
         for cnt in contours:
             x, y, w, h = cv2.boundingRect(cnt)
             area = w * h
             aspect = w / max(1.0, h)
-            if 4000 < area < 60000 and 1.2 < aspect < 3.2 and area > best_area:
-                best_area = area
+            if not (4000 < area < 60000 and 1.2 < aspect < 3.2):
+                continue
+            roi = bgr[y:y + h, x:x + w]
+            b = roi[:, :, 0].astype(np.int16)
+            g = roi[:, :, 1].astype(np.int16)
+            r = roi[:, :, 2].astype(np.int16)
+            green_n = int(((g > 110) & (g - r > 40) & (g - b > 40)).sum())
+            key = (green_n, area)
+            if key > best_key:
+                best_key = key
                 disp = (x, y, w, h)
         annotated = bgr.copy()
         if disp is None:
@@ -518,8 +583,8 @@ class VisionNode(Node):
             status = "alarm"
             detail = f"读数低于下限 {low} {spec.get('unit','')}"
         color = (0, 0, 255) if status != "normal" else (0, 220, 0)
-        cv2.putText(annotated, f"{spec.get('item_name','')} {text} {spec.get('unit','')}",
-                    (max(5, x0 - 10), max(25, y0 - 12)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+        draw_label(annotated, f"{spec.get('item_name','')} {text} {spec.get('unit','')}",
+                   (max(5, x0 - 10), max(25, y0 - 12)), color)
         return ({"item_name": spec.get("item_name", "数字表"), "value": value, "value_text": text,
                  "unit": spec.get("unit", ""), "status": status, "detail": detail,
                  "confidence": round(float(np.mean(confs)), 2), "extra": {"display_box": [int(x0), int(y0), int(dw), int(dh)]}},
@@ -527,6 +592,7 @@ class VisionNode(Node):
 
     # ------------------------------------------------------------------ indicator lights
     def inspect_lights(self, bgr, spec):
+        bgr = normalize_baseline(bgr)
         cfg = self.vcfg["indicator_lights"]
         hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
         H, S, V = hsv[:, :, 0], hsv[:, :, 1], hsv[:, :, 2]
@@ -572,9 +638,8 @@ class VisionNode(Node):
             lamps.append({"label": label, "color": det["color"], "expected": exp, "ok": ok})
             col = (0, 0, 255) if not ok else (0, 220, 0)
             cv2.circle(annotated, (int(det["cx"]), int(det["cy"])), int(det["r"] + 4), col, 2)
-            cv2.putText(annotated, f"{label}:{COLOR_NAMES.get(det['color'], det['color'])}",
-                        (int(det["cx"] - det["r"] - 10), int(det["cy"] + det["r"] + 16)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.45, col, 1)
+            draw_label(annotated, f"{label}:{COLOR_NAMES.get(det['color'], det['color'])}",
+                       (int(det["cx"] - det["r"] - 10), int(det["cy"] + det["r"] + 18)), col, size=16)
         if len(detections) < len(expected):
             status = "alarm"
             detail = f"检测到 {len(detections)} 个指示灯，少于期望的 {len(expected)} 个"
@@ -594,6 +659,7 @@ class VisionNode(Node):
 
     # ------------------------------------------------------------------ thermal
     def inspect_thermal(self, bgr, spec):
+        bgr = normalize_baseline(bgr)
         cfg = self.vcfg["thermal"]
         # 目标存在性校验：画面过于均匀（如正对近墙）或看不到泵组蓝色机身时，
         # 说明停位异常/未对准设备，返回 error 由任务编排重新对位复核，
@@ -633,8 +699,7 @@ class VisionNode(Node):
             status = "alarm"
             detail = f"温度 {t_hot:.1f} ℃ 低于下限 {low:.0f} ℃"
         tcol = (0, 0, 255) if status != "normal" else (0, 255, 0)
-        cv2.putText(annotated, f"{spec.get('item_name','')} {t_hot:.1f} C", (10, 24),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, tcol, 2)
+        draw_label(annotated, f"{spec.get('item_name','')} {t_hot:.1f} C", (10, 26), tcol)
         conf = 0.95 if mask.sum() >= 20 else 0.6
         return ({"item_name": spec.get("item_name", "红外测温"), "value": round(t_hot, 1),
                  "value_text": f"{t_hot:.1f}", "unit": "℃", "status": status, "detail": detail,
