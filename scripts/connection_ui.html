@@ -1,0 +1,1597 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="__LOCAL_TOKEN__">
+  <title>服务器连接配置 - 巡检机器人</title>
+  <style>
+    :root {
+      --bg: #0a1017;
+      --bg-soft: #0e1721;
+      --panel: #111b26;
+      --panel-2: #16222f;
+      --line: #243445;
+      --line-soft: #1b2938;
+      --text: #e8eef5;
+      --muted: #8ea2b7;
+      --faint: #62778d;
+      --accent: #26b59d;
+      --accent-strong: #39d2b7;
+      --accent-soft: rgba(38, 181, 157, 0.12);
+      --ok: #42c98c;
+      --warn: #e4aa55;
+      --danger: #e26f6f;
+      --danger-soft: rgba(226, 111, 111, 0.12);
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 18% -10%, rgba(38, 181, 157, 0.12), transparent 34%),
+        radial-gradient(circle at 92% 10%, rgba(78, 131, 194, 0.1), transparent 30%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 22px 26px 34px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 6px 2px 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(38, 181, 157, 0.24), rgba(38, 181, 157, 0.06));
+      border: 1px solid rgba(57, 210, 183, 0.32);
+      color: var(--accent-strong);
+      font-size: 18px;
+      font-weight: 700;
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.3;
+      letter-spacing: 0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border: 1px solid rgba(66, 201, 140, 0.28);
+      border-radius: 999px;
+      background: rgba(66, 201, 140, 0.08);
+      color: #9de3c1;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .privacy-badge::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 0 3px rgba(66, 201, 140, 0.12);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(380px, 470px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .right-col {
+      display: grid;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(22, 34, 47, 0.96), rgba(17, 27, 38, 0.98));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px 12px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .panel-head .hint {
+      color: var(--faint);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      border: 1px solid rgba(57, 210, 183, 0.24);
+      white-space: nowrap;
+    }
+
+    .profile-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 8px;
+      padding: 0 18px 14px;
+    }
+
+    select, input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #0c151f;
+      color: var(--text);
+      padding: 9px 11px;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    select:hover, input:hover {
+      border-color: #33495f;
+    }
+
+    select:focus, input:focus {
+      border-color: rgba(57, 210, 183, 0.72);
+      box-shadow: 0 0 0 3px rgba(38, 181, 157, 0.12);
+      background: #0d1822;
+    }
+
+    input::placeholder {
+      color: #51667c;
+    }
+
+    input[type="number"] {
+      appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      margin: 0;
+      appearance: none;
+    }
+
+    .config-form {
+      padding: 0 18px 18px;
+    }
+
+    .form-section {
+      padding: 14px 0;
+      border-top: 1px solid var(--line-soft);
+    }
+
+    .form-section:first-child {
+      border-top: none;
+      padding-top: 2px;
+    }
+
+    .section-label {
+      margin: 0 0 10px;
+      color: var(--faint);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+      color: #c3d0de;
+      font-size: 12px;
+    }
+
+    .field label .optional {
+      color: var(--faint);
+      font-size: 11px;
+      font-weight: 400;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .password-row {
+      display: flex;
+      gap: 7px;
+    }
+
+    .password-row input {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .input-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #13202c;
+      color: var(--muted);
+      padding: 0 12px;
+      cursor: pointer;
+      transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .input-btn:hover {
+      color: var(--text);
+      border-color: #3a526b;
+      background: #182837;
+    }
+
+    .field-note {
+      margin-top: 5px;
+      color: var(--faint);
+      font-size: 11px;
+    }
+
+    .check-line {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-line input {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    details.advanced {
+      border-top: 1px solid var(--line-soft);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+
+    details.advanced summary {
+      cursor: pointer;
+      color: #b8c7d7;
+      font-size: 12px;
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    details.advanced summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.advanced summary::before {
+      content: "+";
+      width: 16px;
+      height: 16px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    details.advanced[open] summary::before {
+      content: "−";
+    }
+
+    .advanced-body {
+      display: grid;
+      gap: 10px;
+      padding-top: 12px;
+    }
+
+    .form-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      padding-top: 4px;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 13px;
+      color: var(--text);
+      background: #14212e;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: #3b536c;
+      background: #192a3a;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #2cc3a8, #219e89);
+      border-color: rgba(57, 210, 183, 0.55);
+      color: #06130f;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #37d2b6, #25ab94);
+      border-color: rgba(57, 210, 183, 0.8);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 11px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .btn-ghost.danger:hover:not(:disabled) {
+      color: #ffb0b0;
+      border-color: rgba(226, 111, 111, 0.45);
+      background: var(--danger-soft);
+    }
+
+    .security-note {
+      margin: 12px 18px 18px;
+      padding: 10px 12px;
+      border: 1px solid rgba(57, 210, 183, 0.16);
+      border-radius: 10px;
+      background: rgba(38, 181, 157, 0.06);
+      color: #91bdb4;
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    .action-groups {
+      padding: 0 18px 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .action-group-title {
+      margin: 0 0 8px;
+      color: var(--faint);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .action-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      min-height: 68px;
+      padding: 11px 12px;
+      text-align: left;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: rgba(13, 22, 32, 0.7);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.12s ease, opacity 0.16s ease;
+    }
+
+    .action-btn:hover:not(:disabled) {
+      border-color: rgba(57, 210, 183, 0.48);
+      background: rgba(24, 42, 55, 0.92);
+      transform: translateY(-1px);
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .action-btn.primary {
+      border-color: rgba(57, 210, 183, 0.35);
+      background: linear-gradient(135deg, rgba(38, 181, 157, 0.16), rgba(38, 181, 157, 0.05));
+    }
+
+    .action-btn.primary:hover:not(:disabled) {
+      border-color: rgba(57, 210, 183, 0.72);
+      background: linear-gradient(135deg, rgba(38, 181, 157, 0.24), rgba(38, 181, 157, 0.08));
+    }
+
+    .action-title {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .action-desc {
+      color: var(--faint);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      padding: 0 18px 18px;
+    }
+
+    .check-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 11px;
+      border: 1px solid var(--line-soft);
+      border-radius: 10px;
+      background: rgba(11, 19, 28, 0.58);
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: #50657a;
+      flex: 0 0 auto;
+    }
+
+    .status-dot.ok {
+      background: var(--ok);
+      box-shadow: 0 0 0 3px rgba(66, 201, 140, 0.12);
+    }
+
+    .status-dot.bad {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px rgba(226, 111, 111, 0.12);
+    }
+
+    .status-dot.wait {
+      background: var(--warn);
+      box-shadow: 0 0 0 3px rgba(228, 170, 85, 0.12);
+    }
+
+    .check-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .check-label {
+      color: #c8d4e1;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .check-detail {
+      margin-top: 2px;
+      color: var(--faint);
+      font-size: 11px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .check-detail.ok {
+      color: #8cd3b4;
+    }
+
+    .check-detail.bad {
+      color: #dca0a0;
+    }
+
+    .log-panel {
+      min-height: 220px;
+    }
+
+    .log-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #172431;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .pill.running {
+      color: #f0c47c;
+      background: rgba(228, 170, 85, 0.12);
+    }
+
+    .pill.success {
+      color: #8cd3b4;
+      background: rgba(66, 201, 140, 0.12);
+    }
+
+    .pill.error {
+      color: #e1a0a0;
+      background: var(--danger-soft);
+    }
+
+    .text-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 3px 4px;
+    }
+
+    .text-btn:hover {
+      color: var(--text);
+    }
+
+    .log-output {
+      margin: 0;
+      padding: 14px 18px 18px;
+      min-height: 150px;
+      max-height: 330px;
+      overflow: auto;
+      background: #091018;
+      border-top: 1px solid var(--line-soft);
+      color: #a9bfd4;
+      font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 3px 0;
+      color: var(--faint);
+      font-size: 11px;
+    }
+
+    .footer code {
+      color: #9ab0c6;
+      font-family: "Cascadia Mono", Consolas, monospace;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 20;
+      max-width: min(420px, calc(100vw - 48px));
+      padding: 11px 14px;
+      border: 1px solid rgba(57, 210, 183, 0.3);
+      border-radius: 10px;
+      background: #12222b;
+      color: #dce9f2;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.error {
+      border-color: rgba(226, 111, 111, 0.42);
+      background: #2a1a1f;
+      color: #ffd1d1;
+    }
+
+    @media (max-width: 1020px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .config-panel {
+        order: 1;
+      }
+
+      .right-col {
+        order: 0;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app {
+        padding: 14px 12px 26px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+        padding-bottom: 14px;
+      }
+
+      .layout {
+        gap: 12px;
+      }
+
+      .right-col {
+        gap: 12px;
+      }
+
+      .field-row, .checks, .action-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .profile-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .profile-bar select {
+        grid-column: 1 / -1;
+      }
+
+      .footer {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">巡</div>
+        <div>
+          <h1>服务器连接配置</h1>
+          <p>巡检机器人 · 本机快捷连接与运维入口</p>
+        </div>
+      </div>
+      <div class="privacy-badge">密码仅保存在本机，不会上传 GitHub</div>
+    </header>
+
+    <main class="layout">
+      <section class="panel config-panel">
+        <div class="panel-head">
+          <div>
+            <h2>连接方案</h2>
+            <div class="hint">保存时会同步更新现有刷新脚本读取的配置</div>
+          </div>
+          <span id="activeBadge" class="badge">未保存</span>
+        </div>
+
+        <div class="profile-bar">
+          <select id="profileSelect" aria-label="选择配置方案"></select>
+          <button id="btnNewProfile" type="button" class="btn btn-ghost">新建</button>
+          <button id="btnDeleteProfile" type="button" class="btn btn-ghost danger">删除</button>
+        </div>
+
+        <form id="configForm" class="config-form" autocomplete="off">
+          <div class="form-section">
+            <div class="section-label">基础连接</div>
+
+            <div class="field">
+              <label for="fName">配置名称</label>
+              <input id="fName" maxlength="40" placeholder="例如：本机虚拟机、比赛服务器" required>
+            </div>
+
+            <div class="field">
+              <label for="fHost">主服务器地址 <span class="optional">IP 或域名</span></label>
+              <input id="fHost" maxlength="253" placeholder="例如：203.0.113.10 或 robot.example.com" required>
+            </div>
+
+            <div class="field">
+              <label for="fBackupHost">备用服务器地址 <span class="optional">可选</span></label>
+              <input id="fBackupHost" maxlength="253" placeholder="主地址不可达时自动尝试">
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="fSshPort">SSH 端口</label>
+                <input id="fSshPort" type="number" min="1" max="65535" value="22" required>
+              </div>
+              <div class="field">
+                <label for="fSshUser">SSH 用户名</label>
+                <input id="fSshUser" maxlength="64" value="ubuntu" required>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="fSshPassword">SSH 密码 <span class="optional">可留空</span></label>
+              <div class="password-row">
+                <input id="fSshPassword" type="password" maxlength="300" autocomplete="new-password" placeholder="留空则使用本机 SSH 密钥或终端输入">
+                <button id="btnTogglePwd" type="button" class="input-btn">显示</button>
+              </div>
+              <div id="passwordHint" class="field-note">密码仅写入本机 local_private 目录，不会进入 Git 仓库。</div>
+              <label id="clearPasswordWrap" class="check-line" style="display: none;">
+                <input id="fClearPassword" type="checkbox">
+                <span>清除已保存的密码</span>
+              </label>
+            </div>
+
+            <div class="field">
+              <label for="fRemoteDir">远程项目目录</label>
+              <input id="fRemoteDir" maxlength="200" value="~/patrol_robot" required>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="section-label">网页入口</div>
+            <div class="field-row">
+              <div class="field">
+                <label for="fConsolePort">监控平台端口</label>
+                <input id="fConsolePort" type="number" min="1" max="65535" value="8080" required>
+              </div>
+              <div class="field">
+                <label for="fBackendPort">管理后台端口</label>
+                <input id="fBackendPort" type="number" min="1" max="65535" value="8000" required>
+              </div>
+            </div>
+
+            <details class="advanced">
+              <summary>高级选项</summary>
+              <div class="advanced-body">
+                <div class="field">
+                  <label for="fConsoleUrl">监控入口地址 <span class="optional">可选，覆盖自动拼接</span></label>
+                  <input id="fConsoleUrl" maxlength="500" placeholder="例如：http://robot.example.com:8080">
+                </div>
+                <div class="field">
+                  <label for="fBackendUrl">管理后台地址 <span class="optional">可选</span></label>
+                  <input id="fBackendUrl" maxlength="500" placeholder="例如：http://robot.example.com:8000">
+                </div>
+                <div class="field">
+                  <label for="fVmrun">本机 VMware vmrun.exe <span class="optional">仅本机虚拟机方案</span></label>
+                  <input id="fVmrun" maxlength="500" placeholder="C:\Program Files\VMware\VMware Workstation\vmrun.exe">
+                </div>
+                <div class="field">
+                  <label for="fVmx">虚拟机 .vmx 文件 <span class="optional">仅本机虚拟机方案</span></label>
+                  <input id="fVmx" maxlength="500" placeholder="选择本机虚拟机配置文件路径">
+                </div>
+                <div class="field">
+                  <label for="fVmxName">虚拟机名称 <span class="optional">可选</span></label>
+                  <input id="fVmxName" maxlength="120" placeholder="留空则从 .vmx 文件名自动识别">
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <div class="form-actions">
+            <button id="btnSave" type="submit" class="btn btn-primary">保存配置</button>
+            <button id="btnTest" type="button" class="btn">测试连接</button>
+          </div>
+        </form>
+
+        <div class="security-note">
+          配置保存在本机 <code>local_private/server_profiles.json</code>，已被 <code>.gitignore</code> 和上传前隐私检查排除。换电脑后只需在页面重新填写地址与密码即可。
+        </div>
+      </section>
+
+      <div class="right-col">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>快捷操作</h2>
+            <span class="hint">作用于当前选中的配置方案</span>
+          </div>
+          <div class="action-groups">
+            <div>
+              <div class="action-group-title">监控画面</div>
+              <div class="action-grid">
+                <button type="button" class="action-btn primary" data-action="open_monitor">
+                  <span class="action-title">打开监控大屏</span>
+                  <span class="action-desc">主入口不可达时自动尝试备用入口</span>
+                </button>
+                <button type="button" class="action-btn" data-action="open_map">
+                  <span class="action-title">SLAM 地图全屏</span>
+                  <span class="action-desc">建图、定位、轨迹与激光雷达</span>
+                </button>
+                <button type="button" class="action-btn" data-action="open_camera">
+                  <span class="action-title">可见光全屏</span>
+                  <span class="action-desc">实时摄像头画面</span>
+                </button>
+                <button type="button" class="action-btn" data-action="open_thermal">
+                  <span class="action-title">红外热成像全屏</span>
+                  <span class="action-desc">设备温度伪彩画面</span>
+                </button>
+                <button type="button" class="action-btn" data-action="open_backend">
+                  <span class="action-title">打开管理后台</span>
+                  <span class="action-desc">PC 端业务管理页面</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="action-group-title">巡检与服务</div>
+              <div class="action-grid">
+                <button type="button" class="action-btn primary" data-action="start_patrol">
+                  <span class="action-title">开始巡检</span>
+                  <span class="action-desc">发送任务指令并打开监控页面</span>
+                </button>
+                <button type="button" class="action-btn" data-action="diagnose">
+                  <span class="action-title">运行诊断</span>
+                  <span class="action-desc">检查服务状态、端口、画面与日志</span>
+                </button>
+                <button type="button" class="action-btn" data-action="repair">
+                  <span class="action-title">一键修复服务</span>
+                  <span class="action-desc">恢复异常服务并等待监控就绪</span>
+                </button>
+                <button type="button" class="action-btn" data-action="force_repair">
+                  <span class="action-title">强制重启仿真</span>
+                  <span class="action-desc">重新启动巡检仿真栈</span>
+                </button>
+                <button type="button" class="action-btn" data-action="start_server">
+                  <span class="action-title">启动本机虚拟机</span>
+                  <span class="action-desc">仅填写了 VMware 路径的方案可用</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="action-group-title">连接工具</div>
+              <div class="action-grid">
+                <button type="button" class="action-btn" data-action="open_ssh">
+                  <span class="action-title">打开 SSH 终端</span>
+                  <span class="action-desc">在新窗口登录当前服务器</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>连接检测</h2>
+            <span id="testTime" class="hint">尚未检测</span>
+          </div>
+          <div class="checks">
+            <div class="check-card" id="checkHttpPrimary">
+              <span class="status-dot"></span>
+              <div class="check-body">
+                <div class="check-label">监控主入口</div>
+                <div class="check-detail">等待检测</div>
+              </div>
+            </div>
+            <div class="check-card" id="checkHttpBackup">
+              <span class="status-dot"></span>
+              <div class="check-body">
+                <div class="check-label">监控备用入口</div>
+                <div class="check-detail">未配置时自动跳过</div>
+              </div>
+            </div>
+            <div class="check-card" id="checkSshPrimary">
+              <span class="status-dot"></span>
+              <div class="check-body">
+                <div class="check-label">SSH 主地址</div>
+                <div class="check-detail">等待检测</div>
+              </div>
+            </div>
+            <div class="check-card" id="checkSshBackup">
+              <span class="status-dot"></span>
+              <div class="check-body">
+                <div class="check-label">SSH 备用地址</div>
+                <div class="check-detail">未配置时自动跳过</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel log-panel">
+          <div class="panel-head">
+            <h2>运行输出</h2>
+            <div class="log-tools">
+              <span id="logStatus" class="pill">空闲</span>
+              <button id="btnClearLog" type="button" class="text-btn">清空</button>
+            </div>
+          </div>
+          <pre id="logOutput" class="log-output">等待操作…</pre>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span>配置中心只监听本机 127.0.0.1，不会把密码发送到外部服务。</span>
+      <span><button id="btnShutdown" type="button" class="text-btn">关闭配置服务</button></span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TOKEN = document.querySelector('meta[name="local-token"]').content;
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      store: null,
+      profiles: [],
+      selectedName: "",
+      originalName: "",
+      dirty: false,
+      busy: false,
+      jobId: null,
+      toastTimer: null,
+    };
+
+    const defaults = {
+      name: "新服务器",
+      host: "",
+      backup_host: "",
+      ssh_port: 22,
+      ssh_user: "ubuntu",
+      remote_dir: "~/patrol_robot",
+      console_port: 8080,
+      backend_port: 8000,
+      console_url: "",
+      backend_url: "",
+      vmrun: "",
+      vmx: "",
+      vmx_name: "",
+      has_password: false,
+    };
+
+    async function api(path, options = {}) {
+      const headers = Object.assign(
+        { "Content-Type": "application/json", "X-Local-Token": TOKEN },
+        options.headers || {}
+      );
+      const response = await fetch(path, Object.assign({}, options, { headers }));
+      let data;
+      try {
+        data = await response.json();
+      } catch (error) {
+        throw new Error("配置服务返回了无法解析的内容。");
+      }
+      if (!response.ok || data.ok === false) {
+        if (response.status === 403) {
+          throw new Error("本机令牌已失效，请刷新配置页面。");
+        }
+        throw new Error(data.message || `请求失败（${response.status}）`);
+      }
+      return data;
+    }
+
+    function toast(message, isError = false) {
+      const element = $("toast");
+      element.textContent = message;
+      element.className = "toast show" + (isError ? " error" : "");
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        element.className = "toast";
+      }, 3600);
+    }
+
+    function setLogStatus(kind, text) {
+      const pill = $("logStatus");
+      pill.className = "pill" + (kind ? ` ${kind}` : "");
+      pill.textContent = text;
+    }
+
+    function setLogLines(lines) {
+      const output = $("logOutput");
+      output.textContent = lines && lines.length ? lines.join("\n") : "等待操作…";
+      output.scrollTop = output.scrollHeight;
+    }
+
+    function appendLog(line) {
+      const output = $("logOutput");
+      if (output.textContent === "等待操作…") {
+        output.textContent = "";
+      }
+      output.textContent += (output.textContent ? "\n" : "") + line;
+      output.scrollTop = output.scrollHeight;
+    }
+
+    function renderCheck(id, label, ok, detail, skipped = false) {
+      const card = $(id);
+      const dot = card.querySelector(".status-dot");
+      const labelEl = card.querySelector(".check-label");
+      const detailEl = card.querySelector(".check-detail");
+      dot.className = "status-dot" + (skipped ? "" : ok ? " ok" : " bad");
+      labelEl.textContent = label;
+      detailEl.textContent = detail;
+      detailEl.className = "check-detail" + (skipped ? "" : ok ? " ok" : " bad");
+    }
+
+    function markDirty() {
+      state.dirty = true;
+      $("activeBadge").textContent = state.originalName ? "有未保存修改" : "新建方案";
+    }
+
+    function setFormValues(profile) {
+      const item = Object.assign({}, defaults, profile || {});
+      $("fName").value = item.name || "";
+      $("fHost").value = item.host || "";
+      $("fBackupHost").value = item.backup_host || "";
+      $("fSshPort").value = item.ssh_port || 22;
+      $("fSshUser").value = item.ssh_user || "ubuntu";
+      $("fSshPassword").value = "";
+      $("fSshPassword").placeholder = item.has_password
+        ? "已保存密码，留空保持不变"
+        : "留空则使用本机 SSH 密钥或终端输入";
+      $("fRemoteDir").value = item.remote_dir || "~/patrol_robot";
+      $("fConsolePort").value = item.console_port || 8080;
+      $("fBackendPort").value = item.backend_port || 8000;
+      $("fConsoleUrl").value = item.console_url || "";
+      $("fBackendUrl").value = item.backend_url || "";
+      $("fVmrun").value = item.vmrun || "";
+      $("fVmx").value = item.vmx || "";
+      $("fVmxName").value = item.vmx_name || "";
+      $("fClearPassword").checked = false;
+      $("clearPasswordWrap").style.display = item.has_password ? "flex" : "none";
+      $("fSshPassword").type = "password";
+      $("btnTogglePwd").textContent = "显示";
+      $("btnDeleteProfile").disabled = !state.originalName || state.profiles.length <= 1;
+    }
+
+    function renderProfileSelect(value) {
+      const select = $("profileSelect");
+      select.innerHTML = "";
+      if (!state.originalName) {
+        const newOption = document.createElement("option");
+        newOption.value = "";
+        newOption.textContent = "（新建配置）";
+        select.appendChild(newOption);
+      }
+      state.profiles.forEach((profile) => {
+        const option = document.createElement("option");
+        option.value = profile.name;
+        option.textContent = profile.name + (profile.name === state.store.active ? "  ·  当前" : "");
+        select.appendChild(option);
+      });
+      select.value = value;
+    }
+
+    function updateActiveBadge() {
+      if (!state.originalName) {
+        $("activeBadge").textContent = "新建方案";
+      } else if (state.store && state.originalName === state.store.active) {
+        $("activeBadge").textContent = "当前启用";
+      } else {
+        $("activeBadge").textContent = "已保存";
+      }
+    }
+
+    function resetChecks() {
+      ["checkHttpPrimary", "checkHttpBackup", "checkSshPrimary", "checkSshBackup"].forEach((id) => {
+        const card = $(id);
+        card.querySelector(".status-dot").className = "status-dot";
+        card.querySelector(".check-detail").textContent = "等待检测";
+        card.querySelector(".check-detail").className = "check-detail";
+      });
+      $("testTime").textContent = "尚未检测";
+    }
+
+    async function loadBootstrap(selectName = null) {
+      const data = await api("/api/bootstrap");
+      state.store = data.store;
+      state.profiles = data.store.profiles;
+      if (data.store.warning) {
+        toast(data.store.warning, true);
+      }
+      const targetName = selectName || data.store.active;
+      const selected = state.profiles.find((item) => item.name === targetName) || state.profiles[0];
+      state.selectedName = selected.name;
+      state.originalName = selected.name;
+      state.dirty = false;
+      renderProfileSelect(selected.name);
+      setFormValues(selected);
+      updateActiveBadge();
+    }
+
+    function collectForm() {
+      const clearPassword = $("fClearPassword").checked;
+      return {
+        name: $("fName").value.trim(),
+        original_name: state.originalName,
+        host: $("fHost").value.trim(),
+        backup_host: $("fBackupHost").value.trim(),
+        ssh_port: Number($("fSshPort").value),
+        ssh_user: $("fSshUser").value.trim(),
+        ssh_password: clearPassword ? "" : $("fSshPassword").value,
+        clear_password: clearPassword,
+        remote_dir: $("fRemoteDir").value.trim(),
+        console_port: Number($("fConsolePort").value),
+        backend_port: Number($("fBackendPort").value),
+        console_url: $("fConsoleUrl").value.trim(),
+        backend_url: $("fBackendUrl").value.trim(),
+        vmrun: $("fVmrun").value.trim(),
+        vmx: $("fVmx").value.trim(),
+        vmx_name: $("fVmxName").value.trim(),
+        make_active: true,
+      };
+    }
+
+    async function saveProfile(event) {
+      event.preventDefault();
+      const form = $("configForm");
+      if (!form.reportValidity()) {
+        return;
+      }
+      const payload = collectForm();
+      if (!payload.name) {
+        toast("请填写配置名称。", true);
+        return;
+      }
+      const button = $("btnSave");
+      button.disabled = true;
+      button.textContent = "保存中…";
+      try {
+        const data = await api("/api/profile/save", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        state.store = data.store;
+        state.profiles = data.store.profiles;
+        const saved = state.profiles.find((item) => item.name === payload.name) || state.profiles[0];
+        state.selectedName = saved.name;
+        state.originalName = saved.name;
+        state.dirty = false;
+        renderProfileSelect(saved.name);
+        setFormValues(saved);
+        updateActiveBadge();
+        resetChecks();
+        toast(payload.clear_password ? "配置已保存，已清除本机密码。" : "配置已保存到本机。");
+      } catch (error) {
+        toast(error.message, true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "保存配置";
+      }
+    }
+
+    async function switchProfile() {
+      const name = $("profileSelect").value;
+      if (!name) {
+        return;
+      }
+      if (name === state.selectedName) {
+        return;
+      }
+      if (state.dirty) {
+        const confirmed = window.confirm("当前修改尚未保存，切换后这些修改会丢失，是否继续？");
+        if (!confirmed) {
+          $("profileSelect").value = state.selectedName;
+          return;
+        }
+      }
+      try {
+        const data = await api("/api/profile/activate", {
+          method: "POST",
+          body: JSON.stringify({ name }),
+        });
+        state.store = data.store;
+        state.profiles = data.store.profiles;
+        state.selectedName = name;
+        state.originalName = name;
+        state.dirty = false;
+        renderProfileSelect(name);
+        setFormValues(state.profiles.find((item) => item.name === name));
+        updateActiveBadge();
+        resetChecks();
+        toast(`已切换到配置：${name}`);
+      } catch (error) {
+        $("profileSelect").value = state.selectedName;
+        toast(error.message, true);
+      }
+    }
+
+    function newProfile() {
+      if (state.dirty) {
+        const confirmed = window.confirm("当前修改尚未保存，新建配置会丢失这些修改，是否继续？");
+        if (!confirmed) {
+          return;
+        }
+      }
+      state.originalName = "";
+      state.selectedName = "";
+      state.dirty = false;
+      renderProfileSelect("");
+      setFormValues(defaults);
+      updateActiveBadge();
+      resetChecks();
+      $("fName").focus();
+      $("fName").select();
+    }
+
+    async function deleteProfile() {
+      if (!state.originalName) {
+        return;
+      }
+      const confirmed = window.confirm(`确定删除配置方案「${state.originalName}」吗？`);
+      if (!confirmed) {
+        return;
+      }
+      try {
+        const data = await api("/api/profile/delete", {
+          method: "POST",
+          body: JSON.stringify({ name: state.originalName }),
+        });
+        state.store = data.store;
+        state.profiles = data.store.profiles;
+        state.dirty = false;
+        await loadBootstrap(data.store.active);
+        resetChecks();
+        toast("配置方案已删除。");
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+
+    function renderTestResults(result) {
+      const http = result.http || [];
+      const ssh = result.ssh || [];
+      const httpPrimary = http[0];
+      const httpBackup = http[1];
+      const sshPrimary = ssh[0];
+      const sshBackup = ssh[1];
+
+      if (httpPrimary) {
+        renderCheck(
+          "checkHttpPrimary",
+          "监控主入口",
+          httpPrimary.ok,
+          httpPrimary.ok ? `${httpPrimary.url} 可访问` : `${httpPrimary.url}：${httpPrimary.error || "不可达"}`
+        );
+      }
+      if (httpBackup) {
+        renderCheck(
+          "checkHttpBackup",
+          "监控备用入口",
+          httpBackup.ok,
+          httpBackup.ok ? `${httpBackup.url} 可访问` : `${httpBackup.url}：${httpBackup.error || "不可达"}`
+        );
+      } else {
+        renderCheck("checkHttpBackup", "监控备用入口", true, "未配置备用地址", true);
+      }
+      if (sshPrimary) {
+        renderCheck(
+          "checkSshPrimary",
+          "SSH 主地址",
+          sshPrimary.ok,
+          sshPrimary.ok ? `${sshPrimary.host} 登录正常` : `${sshPrimary.host}：${sshPrimary.error || "连接失败"}`
+        );
+      }
+      if (sshBackup) {
+        renderCheck(
+          "checkSshBackup",
+          "SSH 备用地址",
+          sshBackup.ok,
+          sshBackup.ok ? `${sshBackup.host} 登录正常` : `${sshBackup.host}：${sshBackup.error || "连接失败"}`
+        );
+      } else {
+        renderCheck("checkSshBackup", "SSH 备用地址", true, "未配置备用地址", true);
+      }
+    }
+
+    async function testConnection() {
+      if (!state.originalName) {
+        toast("请先保存当前配置，再测试连接。", true);
+        return;
+      }
+      if (state.dirty) {
+        toast("请先保存当前修改，再测试连接。", true);
+        return;
+      }
+      const button = $("btnTest");
+      button.disabled = true;
+      button.textContent = "检测中…";
+      $("testTime").textContent = "检测中…";
+      setLogStatus("running", "检测中");
+      appendLog(`[检测] 正在检测配置「${state.selectedName}」…`);
+      ["checkHttpPrimary", "checkHttpBackup", "checkSshPrimary", "checkSshBackup"].forEach((id) => {
+        $(id).querySelector(".status-dot").className = "status-dot wait";
+        $(id).querySelector(".check-detail").textContent = "检测中…";
+        $(id).querySelector(".check-detail").className = "check-detail";
+      });
+      try {
+        const data = await api("/api/test", {
+          method: "POST",
+          body: JSON.stringify({ name: state.selectedName }),
+        });
+        renderTestResults(data.result);
+        $("testTime").textContent = "检测于 " + new Date().toLocaleTimeString("zh-CN", { hour12: false });
+        const ok = data.connected;
+        setLogStatus(ok ? "success" : "error", ok ? "连接正常" : "连接异常");
+        const lines = [];
+        (data.result.http || []).forEach((item) => {
+          lines.push(`[HTTP] ${item.label} ${item.url} ${item.ok ? "正常" : item.error || "不可达"}`);
+        });
+        (data.result.ssh || []).forEach((item) => {
+          lines.push(`[SSH] ${item.label} ${item.host} ${item.ok ? "正常" : item.error || "连接失败"}`);
+        });
+        if (!(data.result.http || []).length && !(data.result.ssh || []).length) {
+          lines.push("[提示] 当前配置没有可检测的入口。");
+        }
+        lines.forEach(appendLog);
+        toast(data.message, !ok);
+      } catch (error) {
+        ["checkHttpPrimary", "checkHttpBackup", "checkSshPrimary", "checkSshBackup"].forEach((id) => {
+          $(id).querySelector(".status-dot").className = "status-dot bad";
+        });
+        $("testTime").textContent = "检测失败";
+        setLogStatus("error", "检测失败");
+        appendLog("[错误] " + error.message);
+        toast(error.message, true);
+      } finally {
+        button.disabled = false;
+        button.textContent = "测试连接";
+      }
+    }
+
+    function setActionsDisabled(disabled) {
+      document.querySelectorAll(".action-btn").forEach((button) => {
+        button.disabled = disabled;
+      });
+    }
+
+    function actionLabel(button) {
+      return button.querySelector(".action-title").textContent;
+    }
+
+    function summarizeResult(result) {
+      if (!result) {
+        return;
+      }
+      if (result.message) {
+        appendLog(result.message);
+      }
+      (result.details || []).forEach((item) => {
+        if (item.url) {
+          appendLog(`  ${item.label || "入口"}：${item.url} ${item.ok ? "正常" : item.error || "不可达"}`);
+        }
+      });
+    }
+
+    async function pollJob(jobId) {
+      let failures = 0;
+      while (state.jobId === jobId) {
+        try {
+          const data = await api(`/api/job?id=${encodeURIComponent(jobId)}`);
+          failures = 0;
+          const job = data.job;
+          setLogLines(job.logs);
+          if (job.status === "running") {
+            setLogStatus("running", "执行中");
+          } else {
+            state.jobId = null;
+            state.busy = false;
+            setActionsDisabled(false);
+            const ok = job.status === "success";
+            setLogStatus(ok ? "success" : "error", ok ? "已完成" : "执行失败");
+            if (ok && job.result && job.result.url) {
+              appendLog("监控入口：" + job.result.url);
+            }
+            toast((job.result && job.result.message) || (ok ? "操作完成。" : "操作失败。"), !ok);
+            return;
+          }
+        } catch (error) {
+          failures += 1;
+          if (failures >= 4) {
+            state.jobId = null;
+            state.busy = false;
+            setActionsDisabled(false);
+            setLogStatus("error", "连接中断");
+            appendLog("[错误] " + error.message);
+            toast(error.message, true);
+            return;
+          }
+        }
+        await new Promise((resolve) => setTimeout(resolve, 550));
+      }
+    }
+
+    async function runAction(button) {
+      if (state.dirty) {
+        toast("请先保存当前修改，再执行快捷操作。", true);
+        return;
+      }
+      if (state.busy) {
+        toast("已有任务正在执行，请等待完成。", true);
+        return;
+      }
+      if (!state.originalName) {
+        toast("请先保存当前配置。", true);
+        return;
+      }
+      const action = button.dataset.action;
+      const label = actionLabel(button);
+      appendLog(`\n[操作] ${label}`);
+      setLogStatus("running", "执行中");
+      try {
+        const data = await api("/api/action", {
+          method: "POST",
+          body: JSON.stringify({ name: state.selectedName, action }),
+        });
+        if (data.job_id) {
+          state.busy = true;
+          state.jobId = data.job_id;
+          setActionsDisabled(true);
+          setLogLines(["正在连接服务器并执行，请稍候…"]);
+          await pollJob(data.job_id);
+          return;
+        }
+        const result = data.result || {};
+        summarizeResult(result);
+        const ok = result.ok !== false;
+        setLogStatus(ok ? "success" : "error", ok ? "已完成" : "执行失败");
+        toast(result.message || (ok ? "操作完成。" : "操作失败。"), !ok);
+      } catch (error) {
+        setLogStatus("error", "执行失败");
+        appendLog("[错误] " + error.message);
+        toast(error.message, true);
+      }
+    }
+
+    async function shutdownServer() {
+      const confirmed = window.confirm("关闭配置服务后，本页面将无法继续操作。确定关闭吗？");
+      if (!confirmed) {
+        return;
+      }
+      try {
+        await api("/api/shutdown", { method: "POST", body: "{}" });
+        setActionsDisabled(true);
+        $("btnSave").disabled = true;
+        $("btnTest").disabled = true;
+        setLogStatus("", "已关闭");
+        appendLog("配置服务已关闭，可以关闭此页面。");
+        toast("配置服务已关闭。");
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+
+    function bindEvents() {
+      $("configForm").addEventListener("submit", saveProfile);
+      $("configForm").addEventListener("input", markDirty);
+      $("configForm").addEventListener("change", (event) => {
+        if (event.target.id === "fClearPassword") {
+          if ($("fClearPassword").checked) {
+            $("fSshPassword").value = "";
+            $("fSshPassword").placeholder = "保存后将清除已保存的密码";
+          }
+        }
+        markDirty();
+      });
+      $("profileSelect").addEventListener("change", switchProfile);
+      $("btnNewProfile").addEventListener("click", newProfile);
+      $("btnDeleteProfile").addEventListener("click", deleteProfile);
+      $("btnTest").addEventListener("click", testConnection);
+      $("btnClearLog").addEventListener("click", () => {
+        setLogLines([]);
+        setLogStatus("", "空闲");
+      });
+      $("btnShutdown").addEventListener("click", shutdownServer);
+      $("btnTogglePwd").addEventListener("click", () => {
+        const input = $("fSshPassword");
+        const showing = input.type === "text";
+        if (showing) {
+          input.type = "password";
+        } else {
+          input.type = "text";
+        }
+        $("btnTogglePwd").textContent = showing ? "显示" : "隐藏";
+      });
+      document.querySelectorAll(".action-btn").forEach((button) => {
+        button.addEventListener("click", () => runAction(button));
+      });
+      window.addEventListener("beforeunload", (event) => {
+        if (state.dirty) {
+          event.preventDefault();
+          event.returnValue = "";
+        }
+      });
+    }
+
+    async function start() {
+      bindEvents();
+      try {
+        await loadBootstrap();
+      } catch (error) {
+        setLogStatus("error", "加载失败");
+        setLogLines(["[错误] " + error.message]);
+        toast(error.message, true);
+      }
+    }
+
+    start();
+  </script>
+</body>
+</html>

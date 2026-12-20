@@ -11,6 +11,7 @@
 以下文件可以保留在本机工作目录，但不会被 Git 跟踪：
 
 - `本地私有配置.bat`
+- `local_private/server_profiles.json`
 - `.privacy-denylist`
 - `deploy/run_seed_debug2.py`
 - `deploy/upload_admin.py`
@@ -22,7 +23,9 @@
 
 ## 3. 代码配置隔离
 
-- 刷新批处理从 `本地私有配置.bat` 读取服务器地址、主机名、SSH 用户和虚拟机路径。
+- 服务器地址、SSH 端口、用户名、密码和远程目录在本地配置页面 `服务器连接配置.bat` 中填写，只写入被忽略的 `local_private/server_profiles.json`。
+- `本地私有配置.bat` 由配置页面生成，供原有刷新批处理读取地址、端口和虚拟机路径，不写入密码。
+- 密码登录通过本机纯英文目录 `%LOCALAPPDATA%\InspectionRobot\ssh_askpass.exe` 中的辅助程序传递给系统 OpenSSH，不经过命令行参数，也不在仓库目录内，更不会上传。
 - 后端、网关通过环境变量或 `.env` 读取密钥，仓库只保留 `.env.example`。
 - 监控大屏与 RaaS 页面使用同源接口，不写死任何服务器地址。
 - 小程序 `project.config.json` 使用 `touristappid`；本地调试时可将 `project.config.local.json` 临时复制回 `project.config.json`，但不要提交这一步修改。

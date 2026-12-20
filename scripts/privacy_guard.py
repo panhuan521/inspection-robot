@@ -29,6 +29,8 @@ BLOCK_BASENAMES = {
     ".privacy-denylist",
     "二维码.png",
     "backend_pkg.tar",
+    "server_profiles.json",
+    "ssh_askpass.exe",
 }
 BLOCK_PATHS = {
     "deploy/run_seed_debug2.py",

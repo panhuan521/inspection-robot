@@ -61,3 +61,5 @@ miniprogram/project.config.local.json
 *.local.*
 local_private/
 本地私有/
+server_profiles.json
+ssh_askpass.exe

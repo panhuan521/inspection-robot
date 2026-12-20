@@ -6,10 +6,11 @@ if not exist "%~dp0本地私有配置.bat" goto :no_config
 call "%~dp0本地私有配置.bat"
 if not defined IP goto :no_config
 if not defined HOST set "HOST=%IP%"
+if not defined CONSOLE_PORT set "CONSOLE_PORT=8080"
 set "BASE="
 
-curl.exe -fsS -4 -m 3 -o nul "http://%IP%:8080/api/state" >nul 2>nul
-if not errorlevel 1 set "BASE=http://%IP%:8080"
+curl.exe -fsS -4 -m 3 -o nul "http://%IP%:%CONSOLE_PORT%/api/state" >nul 2>nul
+if not errorlevel 1 set "BASE=http://%IP%:%CONSOLE_PORT%"
 if defined BASE goto :open
 
 echo [检测] 服务暂未响应，检查虚拟机状态…
@@ -35,9 +36,9 @@ echo [警告] vmrun 启动返回异常，可能虚拟机已处于运行或挂起
 echo [等待] 正在等待服务器与巡检服务启动（约 60~90 秒）…
 set "N=0"
 :wait_loop
-curl.exe -fsS -4 -m 3 -o nul "http://%IP%:8080/api/state" >nul 2>nul
+curl.exe -fsS -4 -m 3 -o nul "http://%IP%:%CONSOLE_PORT%/api/state" >nul 2>nul
 if not errorlevel 1 goto :ready
-curl.exe -fsS -4 -m 3 -o nul "http://%HOST%:8080/api/state" >nul 2>nul
+curl.exe -fsS -4 -m 3 -o nul "http://%HOST%:%CONSOLE_PORT%/api/state" >nul 2>nul
 if not errorlevel 1 goto :ready
 set /a N+=1
 if %N% GEQ 40 goto :timeout
@@ -45,9 +46,9 @@ ping -n 4 127.0.0.1 >nul
 goto :wait_loop
 
 :ready
-set "BASE=http://%IP%:8080"
-curl.exe -fsS -4 -m 3 -o nul "http://%IP%:8080/api/state" >nul 2>nul
-if errorlevel 1 set "BASE=http://%HOST%:8080"
+set "BASE=http://%IP%:%CONSOLE_PORT%"
+curl.exe -fsS -4 -m 3 -o nul "http://%IP%:%CONSOLE_PORT%/api/state" >nul 2>nul
+if errorlevel 1 set "BASE=http://%HOST%:%CONSOLE_PORT%"
 echo [完成] 服务器已就绪。
 goto :open
 
@@ -72,7 +73,7 @@ exit /b 0
 
 :no_config
 echo [提示] 未找到本地私有配置「本地私有配置.bat」，或配置缺少服务器地址。
-echo        请在本目录创建该文件并配置 IP、HOST、VMRUN、VMX 后再运行。
+echo        请先运行「服务器连接配置.bat」创建配置，再填写本机 VMware 选项。
 echo.
 pause
 exit /b 1
